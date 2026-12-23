@@ -15,16 +15,17 @@
 > - Files shared with polis's code: [`contract/`](contract/README.md)
 > - Licence: AGPL-3.0-only ([LICENSE](LICENSE), [NOTICE](NOTICE))
 
-A polis site is a website of its own: signed files on its author's domain. The one thing it can't do alone is learn
-that someone *else* commented on it, followed it or blessed something. The discovery service is how sites tell each
-other. It keeps a directory of the sites that registered, an index of what they published (addresses, versions and
-signatures, never the text), the blessing decisions between them, and a stream of signed events.
+A polis site is a website of its own: signed files on its author's domain. The one thing a site can't do alone is
+learn that someone *else* commented on its posts, followed it or blessed something. The Discovery Service is how sites
+learn what the network beyond theirs is doing. It is optional and only stores metadata about the content, never the
+content itself. It keeps a directory of the sites that registered, an index of what they published (addresses,
+versions and signatures), the blessing decisions between them, and a stream of signed events.
 
-It checks signatures and enforces its operator's rules. **It never acts for a user:** it applies nobody's own rules and
-decides no blessing. There is one exception, when something is unpublished, and nobody signs for it separately: a post's
-waiting blessing requests are marked denied and its granted ones orphaned, and a comment's request goes back to waiting,
-whatever was decided. It is optional, too: a site works
-[without one](https://github.com/polis-sites/polis/blob/main/docs/general/concepts/without-a-discovery-service.md).
+The Discovery Service is an objective witness to and recorder of events. It checks content signatures and helps
+enforce both its own rules and more broadly the protocol's rules. A site (mostly) works [without
+one](https://github.com/polis-sites/polis/blob/main/docs/general/concepts/without-a-discovery-service.md) but the
+whole network is better if you register on it. There is currently only one Discovery Service but the architecture
+supports layered discovery when the network demands it.
 
 ## How the code is laid out
 
