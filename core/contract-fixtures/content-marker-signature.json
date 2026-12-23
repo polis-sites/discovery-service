@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "name": "register_unmarked",
+      "kind": "register",
+      "canonical": "{\"type\":\"pub.polis.post\",\"url\":\"https://alice.example/content/pub.polis.core/post/20261122/hello.md\",\"version\":\"sha256:ab0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcd\",\"author\":\"alice.example\",\"metadata\":{\"published_at\":\"2026-11-22T12:00:00Z\",\"title\":\"Hello\"}}",
+      "request": {
+        "author": "alice.example",
+        "metadata": {
+          "published_at": "2026-11-22T12:00:00Z",
+          "title": "Hello"
+        },
+        "type": "pub.polis.post",
+        "url": "https://alice.example/content/pub.polis.core/post/20261122/hello.md",
+        "version": "sha256:ab0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcd"
+      },
+      "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgyV5PztXBVEfNdPTAcYx3\nWkxlXEw3QM9Fi6W369R/OcIAAAAEZmlsZQAAAAAAAAAGc2hhNTEyAAAAUwAAAAtz\nc2gtZWQyNTUxOQAAAEA+3PqA7zUQFRnv4Nv4m4qBLtaaeyI8n4tVpquzueBsydc/\nn2dJBKIB6HndiGEKjKhGQhuOrTRAURAqxFr/aEYJ\n-----END SSH SIGNATURE-----\n"
+    },
+    {
+      "name": "register_marked",
+      "kind": "register",
+      "canonical": "{\"type\":\"pub.polis.post\",\"url\":\"https://alice.example/content/pub.polis.core/post/20261122/hello.md\",\"version\":\"sha256:ab0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcd\",\"author\":\"alice.example\",\"metadata\":{\"published_at\":\"2026-11-22T12:00:00Z\",\"title\":\"Hello\"},\"agent\":\"Claude Code\",\"grant\":\"https://alice.example/content/pub.polis.core/attestation/g.json\"}",
+      "request": {
+        "agent": "Claude Code",
+        "author": "alice.example",
+        "grant": "https://alice.example/content/pub.polis.core/attestation/g.json",
+        "metadata": {
+          "published_at": "2026-11-22T12:00:00Z",
+          "title": "Hello"
+        },
+        "type": "pub.polis.post",
+        "url": "https://alice.example/content/pub.polis.core/post/20261122/hello.md",
+        "version": "sha256:ab0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcd"
+      },
+      "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgyV5PztXBVEfNdPTAcYx3\nWkxlXEw3QM9Fi6W369R/OcIAAAAEZmlsZQAAAAAAAAAGc2hhNTEyAAAAUwAAAAtz\nc2gtZWQyNTUxOQAAAEC5irndj4+TwbfdmVrkDgCbMi22SN13xK/xViCn/PPpNt74\nAN5aGZgYbV/9ACf2poKkzAj+WhWX/oh2VVzo5G8N\n-----END SSH SIGNATURE-----\n"
+    },
+    {
+      "name": "unpublish_unmarked",
+      "kind": "unpublish",
+      "canonical": "{\"type\":\"pub.polis.post\",\"url\":\"https://alice.example/content/pub.polis.core/post/20261122/hello.md\",\"timestamp\":\"2026-11-22T12:00:00Z\"}",
+      "request": {
+        "timestamp": "2026-11-22T12:00:00Z",
+        "type": "pub.polis.post",
+        "url": "https://alice.example/content/pub.polis.core/post/20261122/hello.md"
+      },
+      "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgyV5PztXBVEfNdPTAcYx3\nWkxlXEw3QM9Fi6W369R/OcIAAAAEZmlsZQAAAAAAAAAGc2hhNTEyAAAAUwAAAAtz\nc2gtZWQyNTUxOQAAAEASz/E25PM3Jf+QsFPshJyyM4V7NCVZLBU4hQ4GKChyDrxl\nmMkXP7uug2k6mT4N5vyR3eFoUvikPuJGrml9kIAA\n-----END SSH SIGNATURE-----\n"
+    },
+    {
+      "name": "unpublish_marked",
+      "kind": "unpublish",
+      "canonical": "{\"type\":\"pub.polis.post\",\"url\":\"https://alice.example/content/pub.polis.core/post/20261122/hello.md\",\"timestamp\":\"2026-11-22T12:00:00Z\",\"agent\":\"Claude Code\",\"grant\":\"https://alice.example/content/pub.polis.core/attestation/g.json\"}",
+      "request": {
+        "agent": "Claude Code",
+        "grant": "https://alice.example/content/pub.polis.core/attestation/g.json",
+        "timestamp": "2026-11-22T12:00:00Z",
+        "type": "pub.polis.post",
+        "url": "https://alice.example/content/pub.polis.core/post/20261122/hello.md"
+      },
+      "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgyV5PztXBVEfNdPTAcYx3\nWkxlXEw3QM9Fi6W369R/OcIAAAAEZmlsZQAAAAAAAAAGc2hhNTEyAAAAUwAAAAtz\nc2gtZWQyNTUxOQAAAEDRwXxinK1yLRG9KRzNFR0v4hJ27ywTa6N4z3LJ/9tvUUXw\ntBHpRzCILebY8jr+5MkH2y1uKvHZyt5XbDYrxl4L\n-----END SSH SIGNATURE-----\n"
+    }
+  ],
+  "description": "Shared cross-language contract fixture for a user agent's marker on content requests (delegation.md §7): content registration (POST /v1/content, which is also a comment's blessing request) and unpublish/unregister (POST /v1/content/unpublish, /unregister). Each signature was made by the Go client's signer (cli-go/pkg/signing.SignContent) over `canonical`, with the key published as public_key. The DS test (discovery-service/core/handlers/content_marker.test.ts) rebuilds the canonical bytes from the request fields and verifies each signature; the Go test (cli-go/pkg/discovery/content_marker_test.go) asserts the client produces the same bytes. The unmarked cases are the pre-marker vectors and must never change.",
+  "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMleT87VwVRHzXT0wHGMd1pMZVxMN0DPRYult+vUfznC polis-local\n"
+}

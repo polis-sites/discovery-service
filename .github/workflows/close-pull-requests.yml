@@ -1,0 +1,26 @@
+# This repository does not take pull requests yet (CONTRIBUTING.md). A pull request from someone outside the
+# maintainers is closed at once with a polite note, so nobody waits for an answer that is not coming.
+#
+# ⛔ pull_request_target runs with this repository's token, so it must never check out or run the pull request's
+# code. It does neither: it only comments and closes, through the API.
+name: close pull requests
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  close:
+    if: ${{ !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association) }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: comment and close
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh pr close "$PR" --repo "$REPO" --comment "Thank you for this. This repository does not take pull requests yet: it is published so you can see what the discovery service does with your data, and is not packaged for others to run yet (see CONTRIBUTING.md). If this shows a problem, please open an issue describing it; a security problem goes to SECURITY.md."

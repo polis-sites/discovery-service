@@ -1,0 +1,16 @@
+{
+  "description": "Shared cross-language contract fixture for the discovery service's key-history handover. The Deno SIGNER (discovery-service/core/ds_key_history.ts handoverCanonicalJSON + createServiceAttestation under the handover namespace) and the Go VERIFIER (cli-go/pkg/discovery dskeyhistory.go) both assert that the fields produce exactly `canonical`, and that `transition_sig` verifies over it against `fields.old_key` under namespace `pub.polis.ds.key-handover` and NOT under `file`. The old key is the Ed25519 key with the 32-byte seed of all 0x01 bytes (a test key, never used anywhere real). docs/signet/spec/witness.md quotes `canonical` verbatim.",
+  "namespace": "pub.polis.ds.key-handover",
+  "fields": {
+    "ds": "https://ds.example",
+    "epoch": 1,
+    "old_key_id": "ds-2026-02",
+    "old_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c",
+    "new_key_id": "ds-2027-01",
+    "new_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU",
+    "valid_from": "2027-01-15T12:00:00.000Z"
+  },
+  "old_private_key_seed_base64": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+  "canonical": "{\"action\":\"ds-key-handover\",\"ds\":\"https://ds.example\",\"epoch\":1,\"new_key\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIE5dw6ofRdfVqNUZsNMfszLjYqRtO43ol32D1uPybOU\",\"new_key_id\":\"ds-2027-01\",\"old_key\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c\",\"old_key_id\":\"ds-2026-02\",\"valid_from\":\"2027-01-15T12:00:00.000Z\"}",
+  "transition_sig": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgiojj3XQJ8ZX9UtstPLpdcspnCb\n8dlBIb83SIAbQPb1wAAAAZcHViLnBvbGlzLmRzLmtleS1oYW5kb3ZlcgAAAAAAAAAGc2hh\nNTEyAAAAUwAAAAtzc2gtZWQyNTUxOQAAAEA0izRj5dddKNn4zWYfmWIJNouTxleWHy0gwF\nrRyNr+JXGBQklh1KL/47YrcultgGBdvvab6xQR/t3RKBb/cUgG\n-----END SSH SIGNATURE-----"
+}

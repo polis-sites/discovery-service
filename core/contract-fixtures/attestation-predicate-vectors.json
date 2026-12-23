@@ -1,0 +1,66 @@
+{
+  "description": "Shared cross-language vectors for the attestation predicate and subject_version pin formats (close-out F4). The DS (discovery-service/core/validation.ts, pub.polis.attestation validateRegister, tested by core/attestation_vectors_test.ts) and the Go writer (cli-go/pkg/attestation predicateRe / versionPinRe) must both accept every `valid` entry and refuse every `invalid` one. A format change edits this file first, and both tests follow. Format only: no predicate is checked against a list.",
+  "predicate": {
+    "valid": [
+      "pub.polis.attestation.same-as",
+      "pub.polis.attestation.withdrawal",
+      "com.example.endorses",
+      "a.b",
+      "0.1",
+      "x-y.z-9",
+      "org.example.v2.reviewed-by",
+      "a-.b-"
+    ],
+    "invalid": [
+      "",
+      "same-as",
+      "Pub.polis.attestation.same-as",
+      "pub.polis.attestation.Same-As",
+      ".pub.polis",
+      "pub.polis.",
+      "pub..polis",
+      "-pub.polis",
+      "pub.-polis",
+      "pub.polis_attestation",
+      "pub polis.x",
+      "pub.polis.x ",
+      " pub.polis.x",
+      "pub.polis.x\n",
+      "pub.polis/x",
+      "pub.pölis.x"
+    ]
+  },
+  "subject_version": {
+    "valid": [
+      "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    ],
+    "invalid": [
+      "",
+      "sha256:",
+      "sha256:0123456789ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef",
+      "SHA256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde",
+      "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0",
+      "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdeg",
+      "sha512:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n"
+    ]
+  },
+  "version_hash": {
+    "description": "Every content version hash the DS stores and compares: a registration's version (every type), metadata.in_reply_to_version and metadata.artifact_hash (validation.ts isValidVersionHash), and the Go writer's versionPinRe. Lower-case hex only: a row stored with upper case would never compare equal to the lower-case hash a verifier recomputes.",
+    "valid": [
+      "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    ],
+    "invalid": [
+      "",
+      "sha256:0123456789ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef",
+      "sha256:0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+      "SHA256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde",
+      "sha512:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    ]
+  }
+}

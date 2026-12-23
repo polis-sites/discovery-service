@@ -1,0 +1,9 @@
+{
+  "description": "Shared cross-language contract fixture for the metadata.beseech flag. The Go PRODUCER (cli-go/pkg/comment.commentRegistrationMetadata) and the Deno CONSUMER (discovery-service/core/handlers/content.ts commentBeseechRequested) both assert against these exact cases, so the cross-language wire shape of the publish-vs-beseech decouple cannot drift. Rule: a comment registration beseeches a blessing UNLESS metadata carries the literal boolean beseech:false.",
+  "cases": [
+    { "name": "absent", "metadata": {}, "beseech_requested": true },
+    { "name": "explicit_true", "metadata": { "beseech": true }, "beseech_requested": true },
+    { "name": "explicit_false", "metadata": { "beseech": false }, "beseech_requested": false },
+    { "name": "string_false_is_not_false", "metadata": { "beseech": "false" }, "beseech_requested": true }
+  ]
+}

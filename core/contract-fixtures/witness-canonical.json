@@ -1,0 +1,78 @@
+{
+  "description": "Shared cross-language contract fixture for the DS witness countersignature (site-branched added 2026-11-08). The Deno SIGNER (discovery-service/core/witness.ts buildWitnessCanonicalJSON) and the Go VERIFIER (cli-go/pkg/discovery Witness.Canonical) both assert that each record's canonical bytes are exactly `canonical`. Rules: only the action's signed fields are included (unknown fields and `signature` are dropped), an empty field is omitted, keys are sorted, no whitespace, no HTML escaping. docs/signet/spec/witness.md quotes these strings verbatim.",
+  "cases": [
+    {
+      "name": "content_registration_with_artifact_hash",
+      "record": {
+        "action": "content-registration",
+        "type": "pub.polis.post",
+        "url": "https://alice.polis.pub/content/pub.polis.core/post/20260913/hello.md",
+        "version": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "author": "alice.polis.pub",
+        "actor": "alice.polis.pub",
+        "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample",
+        "artifact_hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "ds": "https://ds.example",
+        "ds_key_id": "ds-2026-02",
+        "witnessed_at": "2026-09-13T12:00:00.123Z",
+        "signature": "not signed",
+        "unknown_extra": "ignored — not in the field list"
+      },
+      "canonical": "{\"action\":\"content-registration\",\"actor\":\"alice.polis.pub\",\"artifact_hash\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"author\":\"alice.polis.pub\",\"ds\":\"https://ds.example\",\"ds_key_id\":\"ds-2026-02\",\"public_key\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample\",\"type\":\"pub.polis.post\",\"url\":\"https://alice.polis.pub/content/pub.polis.core/post/20260913/hello.md\",\"version\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"witnessed_at\":\"2026-09-13T12:00:00.123Z\"}"
+    },
+    {
+      "name": "key_rotation",
+      "record": {
+        "action": "key-rotation",
+        "domain": "alice.polis.pub",
+        "old_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOld",
+        "new_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINew",
+        "timestamp": "2026-09-13T12:00:00Z",
+        "transition_sig": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lH\n-----END SSH SIGNATURE-----",
+        "ds": "https://ds.example",
+        "ds_key_id": "ds-2026-02",
+        "witnessed_at": "2026-09-13T12:00:00.456Z",
+        "signature": "not signed"
+      },
+      "canonical": "{\"action\":\"key-rotation\",\"domain\":\"alice.polis.pub\",\"ds\":\"https://ds.example\",\"ds_key_id\":\"ds-2026-02\",\"new_key\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINew\",\"old_key\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOld\",\"timestamp\":\"2026-09-13T12:00:00Z\",\"transition_sig\":\"-----BEGIN SSH SIGNATURE-----\\nU1NIU0lH\\n-----END SSH SIGNATURE-----\",\"witnessed_at\":\"2026-09-13T12:00:00.456Z\"}"
+    },
+    {
+      "name": "relationship_update_marked",
+      "record": {
+        "action": "relationship-update",
+        "type": "pub.polis.comment.blessing",
+        "source_url": "https://bob.polis.pub/content/pub.polis.core/comment/20260915/re.md",
+        "target_url": "https://alice.polis.pub/content/pub.polis.core/post/20260915/hello.md",
+        "decision": "grant",
+        "timestamp": "2026-09-15T12:00:00Z",
+        "actor": "alice.polis.pub",
+        "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample",
+        "agent": "rosie",
+        "grant": "https://alice.polis.pub/content/pub.polis.core/attestation/20260915T120000Z-0123456789abcdef.json",
+        "grant_state": "live",
+        "ds": "https://ds.example",
+        "ds_key_id": "ds-2026-02",
+        "witnessed_at": "2026-09-15T12:00:00.789Z",
+        "signature": "not signed"
+      },
+      "canonical": "{\"action\":\"relationship-update\",\"actor\":\"alice.polis.pub\",\"agent\":\"rosie\",\"decision\":\"grant\",\"ds\":\"https://ds.example\",\"ds_key_id\":\"ds-2026-02\",\"grant\":\"https://alice.polis.pub/content/pub.polis.core/attestation/20260915T120000Z-0123456789abcdef.json\",\"grant_state\":\"live\",\"public_key\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample\",\"source_url\":\"https://bob.polis.pub/content/pub.polis.core/comment/20260915/re.md\",\"target_url\":\"https://alice.polis.pub/content/pub.polis.core/post/20260915/hello.md\",\"timestamp\":\"2026-09-15T12:00:00Z\",\"type\":\"pub.polis.comment.blessing\",\"witnessed_at\":\"2026-09-15T12:00:00.789Z\"}"
+    },
+    {
+      "name": "site_branched",
+      "record": {
+        "action": "site-branched",
+        "domain": "polis-branch.vercel.app",
+        "source_domain": "alice.polis.pub",
+        "old_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOld",
+        "new_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINew",
+        "timestamp": "2026-10-17T04:00:00Z",
+        "transition_sig": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lH\n-----END SSH SIGNATURE-----",
+        "ds": "https://ds.example",
+        "ds_key_id": "ds-2026-02",
+        "witnessed_at": "2026-11-08T12:00:00.789Z",
+        "signature": "not signed"
+      },
+      "canonical": "{\"action\":\"site-branched\",\"domain\":\"polis-branch.vercel.app\",\"ds\":\"https://ds.example\",\"ds_key_id\":\"ds-2026-02\",\"new_key\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINew\",\"old_key\":\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOld\",\"source_domain\":\"alice.polis.pub\",\"timestamp\":\"2026-10-17T04:00:00Z\",\"transition_sig\":\"-----BEGIN SSH SIGNATURE-----\\nU1NIU0lH\\n-----END SSH SIGNATURE-----\",\"witnessed_at\":\"2026-11-08T12:00:00.789Z\"}"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# gitleaks configuration: gitleaks' default rules, plus allow-list entries for what this repository
+# legitimately holds. ⛔ Every entry says why it is safe and how that was established. If you cannot write the
+# reason, the finding is not safe to allow: rotate it, remove it, or ask. Never write a secret's value here.
+#
+#   make leaks     scans the whole history (scripts/tools pins gitleaks)
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = '''The client-key test's salt (server/src/client-key_test.ts): the readable phrase a-test-secret-…, which the test uses to check how rate-limit keys are built. The real DS_CLIENT_HASH_SECRET is a Fly secret and is never in a repository. Classified 2026-12-21 by reading the phrase, not its entropy.'''
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)server/src/client-key_test\.ts$''']
+regexes = ['''a-test-secret-''']
+condition = "AND"
+
+[[allowlists]]
+description = '''The discovery service's PUBLIC key in docs/api-reference.md's examples of /.well-known/polis (public_key_history entries' "key"). A public key is public by definition; it is the key ds.polis.pub answers for (key_id ds-2026-02). Classified 2026-12-22 by reading the line's context, not the value.'''
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)docs/api-reference\.md$''']
+regexTarget = "match"
+regexes = ['''key":\s*"''']
+condition = "AND"

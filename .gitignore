@@ -1,0 +1,34 @@
+# Environment files
+.env
+.env.local
+.env.development
+.env.production
+
+# Keys
+*.key
+
+# Node modules (if using local development)
+node_modules/
+.npm/
+
+# TypeScript build artifacts
+*.js.map
+dist/
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor directories and files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/

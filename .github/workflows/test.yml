@@ -1,0 +1,45 @@
+# Every push and pull request, and weekly: the DS tests, the type check, the dependency audit and the contract
+# check. The weekly run is there because a NEW advisory against UNCHANGED code is found only by auditing again.
+# Actions are pinned by commit, not tag (a tag can be moved). Deno matches server/Dockerfile's release.
+# Deploys never run here: they run from the operator's machine (scripts/deploy.sh), so no Fly token is in CI.
+name: test
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"   # Mondays 06:17 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # the commit messages of a push are checked too
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.8
+      - name: no internal references (files, and the messages of the commits pushed)
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          scripts/check-internal-refs.sh
+          scripts/test-check-internal-refs.sh
+          if [ "${{ github.event_name }}" = push ] && [ -n "$BEFORE" ] && git cat-file -e "$BEFORE" 2>/dev/null; then
+            git log --format=%B "$BEFORE..$GITHUB_SHA" | scripts/check-internal-refs.sh --stdin
+          fi
+      - name: type check
+        working-directory: server
+        run: deno task check
+      - name: tests
+        working-directory: server
+        run: deno task test
+      - name: dependency audit
+        working-directory: server
+        run: deno audit
+      - name: contract with polis
+        run: CONTRACT_SOURCE=public scripts/check-contract.sh

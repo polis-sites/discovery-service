@@ -1,0 +1,32 @@
+{
+  "description": "Shared cross-language contract fixture for the relationship-update signature (delegation.md §5.1). Each signature was made by the Go client's signer (cli-go/pkg/signing.SignContent) over `canonical`, with the key published as public_key. The DS test (discovery-service/core/handlers/relationships.test.ts) rebuilds the canonical bytes with buildRelationshipCanonicalJSON from the request fields and verifies each signature; the Go test (cli-go/pkg/discovery/relationship_marker_test.go) asserts the client produces the same bytes. The five-field case is the pre-marker vector and must never change.",
+  "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAKzfl8X9FVNg6tL2SyVlW7gvmgngh+E0HvF84mUz5JH polis-local",
+  "cases": [
+    {
+      "name": "unmarked_five_fields",
+      "canonical": "{\"type\":\"pub.polis.comment.blessing\",\"source_url\":\"https://bob.example/c.md\",\"target_url\":\"https://alice.example/p.md\",\"action\":\"grant\",\"timestamp\":\"2026-09-15T12:00:00Z\"}",
+      "request": {
+        "type": "pub.polis.comment.blessing",
+        "source_url": "https://bob.example/c.md",
+        "target_url": "https://alice.example/p.md",
+        "action": "grant",
+        "timestamp": "2026-09-15T12:00:00Z"
+      },
+      "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgArN+Xxf0VU2Dq0vZLJWV\nbuC+aCeCH4TQe8XziZTPkkcAAAAEZmlsZQAAAAAAAAAGc2hhNTEyAAAAUwAAAAtz\nc2gtZWQyNTUxOQAAAEBPEwJRuYlhGPRrmg3YvrbA9rM8KGl06vlaFKeLPwoc9glZ\nox3Y/vkQT0EgYSNxLa8FBOTeuihz5nZOZzO/394E\n-----END SSH SIGNATURE-----\n"
+    },
+    {
+      "name": "marked_delegation_spec_5_1",
+      "canonical": "{\"type\":\"pub.polis.comment.blessing\",\"source_url\":\"https://bob.example/c.md\",\"target_url\":\"https://alice.example/p.md\",\"action\":\"deny\",\"timestamp\":\"2026-09-15T12:00:00Z\",\"agent\":\"rosie\",\"grant\":\"https://alice.example/content/pub.polis.core/attestation/x.json\"}",
+      "request": {
+        "type": "pub.polis.comment.blessing",
+        "source_url": "https://bob.example/c.md",
+        "target_url": "https://alice.example/p.md",
+        "action": "deny",
+        "timestamp": "2026-09-15T12:00:00Z",
+        "agent": "rosie",
+        "grant": "https://alice.example/content/pub.polis.core/attestation/x.json"
+      },
+      "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgArN+Xxf0VU2Dq0vZLJWV\nbuC+aCeCH4TQe8XziZTPkkcAAAAEZmlsZQAAAAAAAAAGc2hhNTEyAAAAUwAAAAtz\nc2gtZWQyNTUxOQAAAEBpKg/x6Lxeedw+9BZcHN+MdSghXPfsbMk8kqh6uDjLFlo3\nY3WYDs02XxTiapDkdjuu6EdahgQBvayDXK/EKUME\n-----END SSH SIGNATURE-----\n"
+    }
+  ]
+}

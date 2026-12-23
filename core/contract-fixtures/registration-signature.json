@@ -1,0 +1,103 @@
+{
+  "cases": [
+    {
+      "name": "content_untimed",
+      "kind": "content",
+      "canonical": "{\"type\":\"pub.polis.comment\",\"url\":\"https://alice.example/content/pub.polis.core/comment/20261201/reply.md\",\"version\":\"sha256:abababababababababababababababababababababababababababababababab\",\"author\":\"alice.example\",\"metadata\":{\"in_reply_to\":\"https://bob.example/content/pub.polis.core/post/20261130/hello.md\",\"root_post\":\"https://bob.example/content/pub.polis.core/post/20261130/hello.md\",\"timestamp\":\"2026-12-01T09:30:00Z\"}}",
+      "request": {
+        "author": "alice.example",
+        "metadata": {
+          "in_reply_to": "https://bob.example/content/pub.polis.core/post/20261130/hello.md",
+          "root_post": "https://bob.example/content/pub.polis.core/post/20261130/hello.md",
+          "timestamp": "2026-12-01T09:30:00Z"
+        },
+        "type": "pub.polis.comment",
+        "url": "https://alice.example/content/pub.polis.core/comment/20261201/reply.md",
+        "version": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgBSwQEA6B8LMaI+ez1lUh\nh8+z9J8xGVEUZDmpttRK2egAAAAEZmlsZQAAAAAAAAAGc2hhNTEyAAAAUwAAAAtz\nc2gtZWQyNTUxOQAAAEDPOOcNQBZiNDdSexeyRTdyjd/POdHPsLKrVNGJrQXS8RbT\nzuNnEzLpz9ZG6jsF7znQnSWtkjpnkvMAsJ5pOxIP\n-----END SSH SIGNATURE-----\n"
+    },
+    {
+      "name": "content_timed",
+      "kind": "content",
+      "canonical": "{\"action\":\"content-register\",\"type\":\"pub.polis.comment\",\"url\":\"https://alice.example/content/pub.polis.core/comment/20261201/reply.md\",\"version\":\"sha256:abababababababababababababababababababababababababababababababab\",\"author\":\"alice.example\",\"metadata\":{\"in_reply_to\":\"https://bob.example/content/pub.polis.core/post/20261130/hello.md\",\"root_post\":\"https://bob.example/content/pub.polis.core/post/20261130/hello.md\",\"timestamp\":\"2026-12-01T09:30:00Z\"},\"timestamp\":\"2026-12-22T12:00:00.250Z\"}",
+      "request": {
+        "author": "alice.example",
+        "metadata": {
+          "in_reply_to": "https://bob.example/content/pub.polis.core/post/20261130/hello.md",
+          "root_post": "https://bob.example/content/pub.polis.core/post/20261130/hello.md",
+          "timestamp": "2026-12-01T09:30:00Z"
+        },
+        "timestamp": "2026-12-22T12:00:00.250Z",
+        "type": "pub.polis.comment",
+        "url": "https://alice.example/content/pub.polis.core/comment/20261201/reply.md",
+        "version": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgBSwQEA6B8LMaI+ez1lUh\nh8+z9J8xGVEUZDmpttRK2egAAAAEZmlsZQAAAAAAAAAGc2hhNTEyAAAAUwAAAAtz\nc2gtZWQyNTUxOQAAAEBVkOzh6z9AnLXCg1v1TjRRx5zDqYqEZ/Qeas2H6Jy3cFOR\nI8uAR+Q99cr1p1A6AOoGmKCaEqAFYdj+wUJFcJUK\n-----END SSH SIGNATURE-----\n"
+    },
+    {
+      "name": "content_untimed_marked",
+      "kind": "content",
+      "canonical": "{\"type\":\"pub.polis.comment\",\"url\":\"https://alice.example/content/pub.polis.core/comment/20261201/reply.md\",\"version\":\"sha256:abababababababababababababababababababababababababababababababab\",\"author\":\"alice.example\",\"metadata\":{\"in_reply_to\":\"https://bob.example/content/pub.polis.core/post/20261130/hello.md\",\"root_post\":\"https://bob.example/content/pub.polis.core/post/20261130/hello.md\",\"timestamp\":\"2026-12-01T09:30:00Z\"},\"agent\":\"Claude Code\",\"grant\":\"https://alice.example/content/pub.polis.core/attestation/g.json\"}",
+      "request": {
+        "agent": "Claude Code",
+        "author": "alice.example",
+        "grant": "https://alice.example/content/pub.polis.core/attestation/g.json",
+        "metadata": {
+          "in_reply_to": "https://bob.example/content/pub.polis.core/post/20261130/hello.md",
+          "root_post": "https://bob.example/content/pub.polis.core/post/20261130/hello.md",
+          "timestamp": "2026-12-01T09:30:00Z"
+        },
+        "type": "pub.polis.comment",
+        "url": "https://alice.example/content/pub.polis.core/comment/20261201/reply.md",
+        "version": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgBSwQEA6B8LMaI+ez1lUh\nh8+z9J8xGVEUZDmpttRK2egAAAAEZmlsZQAAAAAAAAAGc2hhNTEyAAAAUwAAAAtz\nc2gtZWQyNTUxOQAAAECU2eB/pZokIz/dXAfHje/JH9wd3dhbIYcHxfGOlAH3LRb+\nM0qj/NiWm64vdSKPVxS7M5VyBg6YPm7WJPWoJW4H\n-----END SSH SIGNATURE-----\n"
+    },
+    {
+      "name": "content_timed_marked",
+      "kind": "content",
+      "canonical": "{\"action\":\"content-register\",\"type\":\"pub.polis.comment\",\"url\":\"https://alice.example/content/pub.polis.core/comment/20261201/reply.md\",\"version\":\"sha256:abababababababababababababababababababababababababababababababab\",\"author\":\"alice.example\",\"metadata\":{\"in_reply_to\":\"https://bob.example/content/pub.polis.core/post/20261130/hello.md\",\"root_post\":\"https://bob.example/content/pub.polis.core/post/20261130/hello.md\",\"timestamp\":\"2026-12-01T09:30:00Z\"},\"timestamp\":\"2026-12-22T12:00:00.250Z\",\"agent\":\"Claude Code\",\"grant\":\"https://alice.example/content/pub.polis.core/attestation/g.json\"}",
+      "request": {
+        "agent": "Claude Code",
+        "author": "alice.example",
+        "grant": "https://alice.example/content/pub.polis.core/attestation/g.json",
+        "metadata": {
+          "in_reply_to": "https://bob.example/content/pub.polis.core/post/20261130/hello.md",
+          "root_post": "https://bob.example/content/pub.polis.core/post/20261130/hello.md",
+          "timestamp": "2026-12-01T09:30:00Z"
+        },
+        "timestamp": "2026-12-22T12:00:00.250Z",
+        "type": "pub.polis.comment",
+        "url": "https://alice.example/content/pub.polis.core/comment/20261201/reply.md",
+        "version": "sha256:abababababababababababababababababababababababababababababababab"
+      },
+      "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgBSwQEA6B8LMaI+ez1lUh\nh8+z9J8xGVEUZDmpttRK2egAAAAEZmlsZQAAAAAAAAAGc2hhNTEyAAAAUwAAAAtz\nc2gtZWQyNTUxOQAAAEAjUMWkltaGGRcq2iW7dQ0w5brUnQ62LXhhVndq+fNhOw97\nSKPeLoNFZjV+yf5QZ6F8jCwElgwMZiNyGSAXXx4J\n-----END SSH SIGNATURE-----\n"
+    },
+    {
+      "name": "site_untimed",
+      "kind": "site",
+      "canonical": "{\"version\":1,\"action\":\"register\",\"domain\":\"alice.example\"}",
+      "request": {
+        "action": "register",
+        "domain": "alice.example",
+        "version": 1
+      },
+      "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgBSwQEA6B8LMaI+ez1lUh\nh8+z9J8xGVEUZDmpttRK2egAAAAEZmlsZQAAAAAAAAAGc2hhNTEyAAAAUwAAAAtz\nc2gtZWQyNTUxOQAAAEA6Pr/W6ZQoISa1xiygFUxOW3B5mKhBhwreSMKaOwjH+kyR\nQtdRYayCF8yzIsDNXI0c561OTWByvhAaEwXgkdEI\n-----END SSH SIGNATURE-----\n"
+    },
+    {
+      "name": "site_timed",
+      "kind": "site",
+      "canonical": "{\"version\":1,\"action\":\"register\",\"domain\":\"alice.example\",\"timestamp\":\"2026-12-22T12:00:00.250Z\"}",
+      "request": {
+        "action": "register",
+        "domain": "alice.example",
+        "timestamp": "2026-12-22T12:00:00.250Z",
+        "version": 1
+      },
+      "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgBSwQEA6B8LMaI+ez1lUh\nh8+z9J8xGVEUZDmpttRK2egAAAAEZmlsZQAAAAAAAAAGc2hhNTEyAAAAUwAAAAtz\nc2gtZWQyNTUxOQAAAEAIzofN/ZO1LpQHEohpALeD8METr2X5Bfv4Q74KLSYJ4Aw3\nnuuJerUj34RMTcyhmiPYF4Nhwe2/N5JX/ddFOO4M\n-----END SSH SIGNATURE-----\n"
+    }
+  ],
+  "description": "Shared cross-language contract fixture for what a registration signs: POST /v1/content (post, comment, tag, attestation) and POST /v1/sites. The timed form is what clients send; the untimed one is the older form, which signs no time of its own, and its bytes must never change. Each signature was made by the Go client's signer (cli-go/pkg/signing.SignContent) over `canonical`, with the key published as public_key. The discovery service's test (core/handlers/registration_signature.test.ts) rebuilds the bytes from the request and verifies each signature; the Go test (cli-go/pkg/discovery/registration_signature_test.go) asserts the client produces the same bytes; the bash test (cli-bash/tests/unit/test_signed_requests.sh) compares the field order. The service's own countersignature on a site registration is over site_untimed's form, whichever form the site signed.",
+  "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAUsEBAOgfCzGiPns9ZVIYfPs/SfMRlRFGQ5qbbUStno polis-local\n"
+}

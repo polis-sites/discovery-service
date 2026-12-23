@@ -1,0 +1,50 @@
+# Paths whose change triggers the pre-deploy security checklist (kept by the operator of the deployment,
+# polis.pub's; not published).
+#
+# One entry per line: <path prefix or glob> <why it is on the list>. A line matches a changed file when the file
+# starts with the prefix, or matches the glob (bash pattern, ** not special). scripts/security/triggers.sh reads
+# this file, and scripts/deploy.sh prints what the range since the last deploy/ds/* tag touches, so whether the
+# checklist applies is never a judgement call. Add a path when you add code of one of these kinds; never remove
+# one to make a deploy quieter.
+#
+# Besides these paths, adding or replacing a DIRECT dependency (an import specifier in the source: a URL, npm:
+# or jsr:, pinned in server/deno.lock) always triggers it: triggers.sh detects that from the diff.
+
+# --- What builds and ships
+server/deno.json                          the DS's dependencies and its tasks
+server/deno.lock                          the locked dependency tree deno audit checks
+server/Dockerfile                         the DS image
+server/fly.toml                           what Fly runs, its environment and health check
+scripts/deploy.sh                         how a deploy is built, gated and tagged
+scripts/security/                         the trigger list itself
+scripts/tools/                            the pinned image scanner
+.github/workflows/                        CI: what is checked on every push and weekly
+.gitleaks.toml                            what the secret scan allows
+
+# --- The operator's (admin) authority
+server/src/admin-gate.ts                  who may call an admin route
+server/src/admin-routes.ts                what an admin route can change
+server/src/admin-audit.ts                 the record of what an admin did
+server/src/middleware/operator.ts         operator authentication
+server/src/middleware/security.ts         security headers and request limits
+server/src/middleware/cors.ts             which origins may call the DS from a browser
+core/handlers/admin.ts                    admin operations
+
+# --- Signatures, keys and what the DS vouches for
+core/validation.ts                        signature verification and input validation
+core/response_signing.ts                  the DS's signatures on its own responses
+core/witness.ts                           the DS's witness statements
+core/ds_key_history.ts                    the DS's own key history and handovers
+core/handlers/keys.ts                     a site's key rotation
+core/handlers/sites.ts                    registering a site and its key
+core/handlers/branch.ts                   a site's branch announcement, signed
+core/handlers/content.ts                  content registration and its signatures
+core/handlers/relationships.ts            signed relationships (follows, blessings)
+core/policy.ts                            the operator's Layer 3 rules and their defaults
+server/src/env-config.ts                  how secrets and settings are read at boot
+
+# --- Rate limits and what a client is known by
+server/src/client-key.ts                  per-client keys: a salted hash, never an address
+core/handlers/stream.ts                   the public query path and its limits
+schema/postgres.sql                       the schema, including increment_rate_limit and every table's privacy
+migrations/                               the record of each schema change

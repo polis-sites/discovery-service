@@ -1,0 +1,71 @@
+{
+  "_comment": "thread-blessed parity. The SAME fixture is read by discovery-service/core/handlers/blessing.test.ts (the DS evaluation, since removed) and by webapp/internal/server/rosie_thread_test.go (Rosie on the post author's instance, stream path and catch-up path). Each case says what the post author's rules decide for a new comment. prior_blessed is the post author's own record of comments already blessed on the thread: the DS answered it from its relationship rows, the instance answers it from blessed.json.",
+  "post_author": "alice.polis.pub",
+  "rules": [
+    "bless pub.polis.comment from self",
+    "bless pub.polis.comment from thread-blessed",
+    "review pub.polis.comment from all"
+  ],
+  "cases": [
+    {
+      "name": "an author with a blessed comment on this thread is blessed again",
+      "comment_author": "bob.polis.pub",
+      "comment_url": "https://bob.polis.pub/content/pub.polis.core/comment/20260915/second.md",
+      "in_reply_to": "https://alice.polis.pub/content/pub.polis.core/post/20260915/hello.md",
+      "root_post": "https://alice.polis.pub/content/pub.polis.core/post/20260915/hello.md",
+      "prior_blessed": [
+        {
+          "comment_url": "https://bob.polis.pub/content/pub.polis.core/comment/20260914/first.md",
+          "in_reply_to": "https://alice.polis.pub/content/pub.polis.core/post/20260915/hello.md",
+          "root_post": "https://alice.polis.pub/content/pub.polis.core/post/20260915/hello.md"
+        }
+      ],
+      "expect": "bless"
+    },
+    {
+      "name": "a blessing on ANOTHER thread does not carry over",
+      "comment_author": "bob.polis.pub",
+      "comment_url": "https://bob.polis.pub/content/pub.polis.core/comment/20260915/elsewhere.md",
+      "in_reply_to": "https://alice.polis.pub/content/pub.polis.core/post/20260915/hello.md",
+      "root_post": "https://alice.polis.pub/content/pub.polis.core/post/20260915/hello.md",
+      "prior_blessed": [
+        {
+          "comment_url": "https://bob.polis.pub/content/pub.polis.core/comment/20260901/old.md",
+          "in_reply_to": "https://alice.polis.pub/content/pub.polis.core/post/20260901/other.md",
+          "root_post": "https://alice.polis.pub/content/pub.polis.core/post/20260901/other.md"
+        }
+      ],
+      "expect": "review"
+    },
+    {
+      "name": "another author's blessing on this thread does not carry over",
+      "comment_author": "carol.polis.pub",
+      "comment_url": "https://carol.polis.pub/content/pub.polis.core/comment/20260915/first.md",
+      "in_reply_to": "https://alice.polis.pub/content/pub.polis.core/post/20260915/hello.md",
+      "root_post": "https://alice.polis.pub/content/pub.polis.core/post/20260915/hello.md",
+      "prior_blessed": [
+        {
+          "comment_url": "https://bob.polis.pub/content/pub.polis.core/comment/20260914/first.md",
+          "in_reply_to": "https://alice.polis.pub/content/pub.polis.core/post/20260915/hello.md",
+          "root_post": "https://alice.polis.pub/content/pub.polis.core/post/20260915/hello.md"
+        }
+      ],
+      "expect": "review"
+    },
+    {
+      "name": "a legacy /posts/ URL is the same thread",
+      "comment_author": "bob.polis.pub",
+      "comment_url": "https://bob.polis.pub/comments/20260915/again.md",
+      "in_reply_to": "https://alice.polis.pub/posts/20260101/legacy.md",
+      "root_post": "https://alice.polis.pub/posts/20260101/legacy.md",
+      "prior_blessed": [
+        {
+          "comment_url": "https://bob.polis.pub/comments/20260102/first.md",
+          "in_reply_to": "https://alice.polis.pub/posts/20260101/legacy.md",
+          "root_post": "https://alice.polis.pub/posts/20260101/legacy.md"
+        }
+      ],
+      "expect": "bless"
+    }
+  ]
+}

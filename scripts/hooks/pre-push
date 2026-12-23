@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Refuse a push that would publish something private. Install it with `make hooks`.
+#
+# This repository is public, so a push is a publication, and CI only looks afterwards. For the commits being pushed
+# (every one of them, since each is published, not only the last) it refuses:
+#   - an internal reference in a line they add, or in a commit or tag message (scripts/check-internal-refs.sh);
+#   - a credential (gitleaks, pinned in scripts/tools), shown redacted;
+#   - a deploy/ds/* tag: those are the operator's own record of deploys, and stay on their machine.
+# It also refuses any push to the public repository from a checkout marked as holding the history from before
+# publication (git config polis.privateHistory true).
+#
+# A false positive is fixed in the check that made it (ALLOW in check-internal-refs.sh, or .gitleaks.toml), with the
+# reason. ⛔ A real credential is removed from the commits AND rotated: it has been on disk.
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 1
+remote_url="${2:-}"
+refs="$(cat)"
+status=0
+refuse() { echo "pre-push: $1" >&2; status=1; }
+
+if [ "$(git config --bool polis.privateHistory)" = true ] &&
+   [[ "$remote_url" =~ [:/]polis-sites/discovery-service(\.git)?/?$ ]]; then
+  echo "pre-push: this checkout holds the history from before publication; it never pushes to the public repository" >&2
+  exit 1
+fi
+
+zero=0000000000000000000000000000000000000000
+leaks=""
+gitleaks() {  # built on first use, then cached
+  if [ -z "$leaks" ]; then
+    leaks="${XDG_CACHE_HOME:-$HOME/.cache}/polis-ds/gitleaks"
+    mkdir -p "$(dirname "$leaks")"
+    (cd scripts/tools && GOWORK=off go build -o "$leaks" github.com/zricethezav/gitleaks/v8) || return 1
+  fi
+  "$leaks" "$@"
+}
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -n "${local_sha:-}" ] || continue
+  [ "$local_sha" = "$zero" ] && continue   # a deletion publishes nothing
+  case "$remote_ref" in
+    refs/tags/deploy/ds/*) refuse "$remote_ref is a deploy tag, which is never pushed"; continue ;;
+  esac
+
+  # What the other side doesn't have. A new branch or tag is compared with what this remote is known to hold.
+  if [ "$remote_sha" != "$zero" ] && git cat-file -e "$remote_sha" 2>/dev/null; then
+    range=("$local_sha" "^$remote_sha")
+  else
+    range=("$local_sha" --not "--remotes=${1:-origin}")
+  fi
+
+  # The two files that hold the rules and their planted examples are the check's own exceptions.
+  git log -p -m --format= --no-color --no-ext-diff "${range[@]}" -- . \
+      ':(exclude)scripts/check-internal-refs.sh' ':(exclude)scripts/test-check-internal-refs.sh' |
+    sed -n 's/^+//p' | scripts/check-internal-refs.sh --stdin >&2 ||
+    refuse "a line added by the commits for $remote_ref holds an internal reference"
+  git log --format=%B "${range[@]}" | scripts/check-internal-refs.sh --stdin >&2 ||
+    refuse "a commit message for $remote_ref holds an internal reference"
+  if [ "$(git cat-file -t "$local_sha")" = tag ]; then
+    git cat-file tag "$local_sha" | sed '1,/^$/d' | scripts/check-internal-refs.sh --stdin >&2 ||
+      refuse "the message of $remote_ref holds an internal reference"
+  fi
+  gitleaks git --config .gitleaks.toml --redact --no-banner --log-level error --log-opts="${range[*]}" . >&2 ||
+    refuse "gitleaks found a possible credential in the commits for $remote_ref, or could not run"
+done <<< "$refs"
+
+[ "$status" = 0 ] || echo "pre-push: nothing was pushed" >&2
+exit "$status"

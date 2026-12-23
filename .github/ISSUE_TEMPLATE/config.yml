@@ -1,0 +1,9 @@
+# The first choice someone opening an issue sees. A security problem never belongs in a public issue (SECURITY.md).
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/polis-sites/discovery-service/security/policy
+    about: "Please don't open a public issue. Email security@polis.pub, or use Report a vulnerability on the Security tab."
+  - name: polis itself (the CLI, the web app, the docs)
+    url: https://github.com/polis-sites/polis/issues
+    about: This repository is only the discovery service.
