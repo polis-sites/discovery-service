@@ -27,6 +27,14 @@ one](https://github.com/polis-sites/polis/blob/main/docs/general/concepts/withou
 whole network is better if you register on it. There is currently only one Discovery Service but the architecture
 supports layered discovery when the network demands it.
 
+"Registering" on the Discovery Service amounts to little more than agreeing to have your public key stored and
+validated. The site sends a signed request, and the service reads the key from the site's own `.well-known/polis`,
+checks the signature against it, and records the key beside some other publicly-available metadata. There is no
+account and no password, and the private key is never sent. From then on the service accepts the site's signed records
+of what it publishes, and other sites can find them. Unregistering removes the site from the directory; its public
+keys and the records of what it published stay, so that anyone can still check them. Lastly, a site can choose which
+records to share with the Discovery Service and which to keep unlisted.
+
 ## How the code is laid out
 
 | Folder | What it holds |
