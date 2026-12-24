@@ -4,6 +4,14 @@ All notable changes to the Polis discovery service will be documented in this fi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- **`GET /ready` notices a database it can't use.** It ran `SELECT 1`, which succeeds on a connection set to the wrong
+  schema while every real query fails. It now reads one of the service's own tables, gives up after 2.5 seconds, and logs
+  each failure as `database_check_failed`.
+
 ## [1.1.0] - 2026-12-22
 
 ### Added

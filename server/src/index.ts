@@ -89,6 +89,7 @@ import { setWakeLogger, setWakeEnabled, cleanupWakeRateLimits } from '../../core
 import { getDSDefaultPolicies } from '../../core/policy.ts';
 import { adminRoutes } from './admin-routes.ts';
 import { healthRoutes, parseBuildInfo, type BuildInfo } from './health.ts';
+import { readyRoutes } from './ready.ts';
 
 import { authenticateGetRequest, getClientIP, parseStreamSince } from '../../core/validation.ts';
 import { signResponse } from '../../core/response_signing.ts';
@@ -1219,14 +1220,10 @@ app.route('/', healthRoutes({
 // READINESS PROBE
 // ============================================================================
 
-app.get('/ready', async (c) => {
-  try {
-    await storage.ping();
-    return c.json({ status: 'ready' });
-  } catch {
-    return c.json({ status: 'not_ready', ...errBody('Database is not responding', 'DB_UNAVAILABLE') }, 503);
-  }
-});
+app.route('/', readyRoutes({
+  check: () => storage.ping(),
+  failed: (err) => logAction('system', 'database_check_failed', {}, 'error', String(err)),
+}));
 
 // ============================================================================
 // RATE LIMIT CLEANUP

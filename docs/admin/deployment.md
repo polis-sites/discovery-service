@@ -104,7 +104,7 @@ curl "$DS_URL/health"
 # → {"status":"ok","service":"polis-ds","version":"…","source":"…"}   (version "unstamped" and source null in an unstamped build)
 # With the operator key (-H "Authorization: Bearer $OPERATOR_API_KEY") it adds uptime, counts and database latency
 
-# Readiness (pings the database; 503 with "not_ready" if it does not answer)
+# Readiness (reads one of the service's tables; 503 with "not_ready" if it can't)
 curl "$DS_URL/ready"
 # → {"status":"ready"}
 

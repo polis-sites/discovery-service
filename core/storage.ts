@@ -195,7 +195,7 @@ export interface StorageAdapter {
    */
   listSites(filters: SiteListFilters): Promise<SiteListResult>;
 
-  /** Ping the database (SELECT 1). Used for health check latency measurement. */
+  /** Read one of the service's own tables; rejects when it can't. Readiness and database latency use it. */
   ping(): Promise<void>;
 
   // ── Key History ────────────────────────────────────────────────────

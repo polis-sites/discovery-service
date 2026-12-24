@@ -486,7 +486,9 @@ export class PostgresStorage implements StorageAdapter, DSKeyHistoryStore {
   }
 
   async ping(): Promise<void> {
-    await this.sql`SELECT 1`;
+    // A real table, not a bare SELECT 1: a connection set to another schema
+    // answers that, and then fails every query the service makes.
+    await this.sql`SELECT 1 FROM ds_registered_sites LIMIT 1`;
   }
 
   // ── Key History ────────────────────────────────────────────────────

@@ -1326,13 +1326,14 @@ carrying the operator's API key (`Authorization: Bearer <key>`, the key the admi
 
 ### GET /ready
 
-Readiness probe.
+Readiness probe: reads one of the service's own tables, so a database that answers but holds none of them
+is not ready either. A failure is logged as `database_check_failed`.
 
 ```json
 // Response 200
 { "status": "ready" }
 
-// Response 503 (DB unavailable)
+// Response 503 (the table can't be read, or not within 2.5 seconds)
 {
   "status": "not_ready",
   "error": "Database is not responding",
