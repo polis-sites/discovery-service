@@ -2,7 +2,7 @@
 //   deno test core/pql.test.ts
 //
 // Reads the SAME canonical corpus the Go and JS parsers assert against
-// (docs/general/reference/pql-golden.jsonl) + vocabulary (docs/general/reference/pql-vocabulary.json),
+// (https://github.com/polis-sites/polis/blob/main/docs/general/reference/pql-golden.jsonl) + vocabulary (https://github.com/polis-sites/polis/blob/main/docs/general/reference/pql-vocabulary.json),
 // so a grammar drift in any one language fails its golden test. No external
 // imports (offline-safe) — plain assertions.
 
@@ -109,7 +109,7 @@ Deno.test("vocabulary agreement (behavioral)", () => {
 });
 
 // ⭐ A sentence that does not parse is answered with why, in the Go parser's
-// own words (cli-go/pkg/pql: its parse errors and Explain), so a site and the
+// own words (polis's cli-go/pkg/pql: its parse errors and Explain), so a site and the
 // discovery service answer one mistake alike. A reason quotes only the
 // caller's own tokens.
 Deno.test("a malformed sentence says why, as a site does", () => {

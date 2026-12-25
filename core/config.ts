@@ -24,8 +24,8 @@ export interface DomainRateLimits {
 // create in any rolling contentWindowDays. Re-registering a URL the DS already
 // holds creates no row and is not counted. Over quota is a 429 with a
 // retry-after, never a silent drop, and nothing stored is deleted to make room.
-// Sized from the fleet as measured:
-// the busiest honest site peaked at 671 new rows in 30 days.
+// Sized from the live network (September 2026): the busiest site, an automated
+// feed, peaked at 671 new rows in 30 days.
 export interface DomainQuotas {
   contentRows: number;
   contentWindowDays: number;
@@ -42,7 +42,7 @@ export interface IPRateLimits {
   sitesList: number;
   // Rate-limit bucket for GET /v1/sites/keys/history.
   // Sized at parity with sitesCheck. The endpoint is read-only, public and
-  // returns a handful of rows (0 of 32 tenants have ever rotated), but a
+  // returns a handful of rows, but a
   // domain-parameterised read deserves the same throttle shape as the other
   // domain-parameterised read.
   sitesKeyHistory: number;

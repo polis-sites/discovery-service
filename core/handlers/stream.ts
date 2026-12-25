@@ -1,17 +1,17 @@
 // =============================================================================
-// HANDBOOK TRAIL MARKER — DS-to-stream thread (server side, Path A)
+// The event stream: what a site's software reads to learn what others published
 // =============================================================================
-// This file is the DS endpoint webapps poll on every sync cycle. queryStream /
+// This file is the endpoint polis's web app polls on every sync cycle. queryStream /
 // queryStreamUnified read events from Postgres with cursor pagination, push
 // authorization filters into the query (so visible-denial state is per-caller),
 // and return events + next cursor + has_more.
 //
-// Trail across files (DS-to-stream, continuous sync):
-//   webapp producer    — webapp/internal/server/sync.go: runUnifiedSync()
+// Where the rest of it is:
+//   the poll           — polis's webapp/internal/server/sync.go: runUnifiedSync()
 //   DS endpoint        — this file (queryStream / queryStreamUnified)
-//   webapp consumer    — cli-go/pkg/feed + stream packages
+//   what reads events  — polis's cli-go/pkg/feed + stream packages
 //
-// Pull the thread:
+// Read more:
 //   github.com/polis-sites/polis/blob/main/docs/handbook/ds-to-stream.md      (tour)
 //   github.com/polis-sites/polis/blob/main/docs/ds/developer/stream-architecture.md
 //   github.com/polis-sites/polis/blob/main/docs/ds/developer/api-reference.md
@@ -133,7 +133,7 @@ export async function queryStreamUnified(
 // ============================================================================
 
 // Expansion of PQL view aliases to the DS stream event types they cover.
-// Mirrors docs/general/reference/pql-vocabulary.json event_type_sets, and a test
+// Mirrors https://github.com/polis-sites/polis/blob/main/docs/general/reference/pql-vocabulary.json event_type_sets, and a test
 // (stream.test.ts) fails when the two differ. activity = no type filter (all
 // events); drafts/messages are owner-local (rejected below).
 export const PQL_EVENT_TYPE_SETS: Record<string, string[]> = {
@@ -156,7 +156,7 @@ export function isPQLMapError(v: unknown): v is PQLMapError {
 /**
  * pqlToStreamQueryFilters maps a parsed PQL Filter onto StreamQueryFilters, or
  * returns a PQLMapError. Enforces the DS scope-resolution boundary
- * (docs/general/reference/pql.md): the DS resolves only PUBLIC scopes — it rejects
+ * (https://github.com/polis-sites/polis/blob/main/docs/general/reference/pql.md): the DS resolves only PUBLIC scopes — it rejects
  * owner-relative (first-person) scopes and owner-local types (messages/drafts).
  *
  *   from @handle  -> actors: [handle]      (authored-by)
@@ -261,18 +261,18 @@ export const STREAM_TIMESTAMP_REQUIRED = false;
 /**
  * streamEventTimestamp reads the freshness field out of a stream event.
  *
- * ⭐ IT LIVES INSIDE `payload`, AND THAT IS THE WHOLE DESIGN. The obvious place
+ * It lives inside `payload`, on purpose. The obvious place
  * is beside it, as a sibling of `type` and `payload` — which is what every other
  * signed write on this service does. It cannot go there, and the reason is not
  * obvious until it bites:
  *
- * `VerifyAuthorSignature` (cli-go/pkg/discovery/author_verify.go) re-derives the
+ * `VerifyAuthorSignature` (polis's cli-go/pkg/discovery/author_verify.go) re-derives the
  * signed bytes from a STORED event in order to check an author's signature. A
  * stored event carries `created_at` — this service's clock at insert — NOT the
  * string the client signed. A sibling field is verified once here and then
  * thrown away, so no consumer could ever rebuild the canonical. Every new-form
  * event would fail verification on every consumer, and FilterVerifiedEvents
- * drops a failure SILENTLY, on every sync cycle.
+ * drops a failure silently, on every sync cycle.
  *
  * `payload` is stored and returned verbatim, so a timestamp inside it survives.
  * ⛔ Do not "tidy" this up to a sibling field.
@@ -399,7 +399,7 @@ export async function publishToStream(
     };
   }
 
-  // Insert event. ⚠️ This path writes ds_events WITHOUT emitEvent, so it must
+  // Insert event. This path writes ds_events without emitEvent, so it must
   // record provenance itself — NewEventInput requires the fields, so
   // forgetting would not compile. The signature verified against `actor`'s key.
   const event = await storage.insertEvent({

@@ -9,9 +9,10 @@
  * retention window still count.
  *
  * This is the durable, archive-complete follow analog of the content path's
- * registered-URL read. Clerk counts the returned set for follow parity;
- * Chaplain diffs it against following.json to decide what (if anything) to
- * re-announce. Both reading the same set is what keeps them from drifting as
+ * registered-URL read. polis.pub's background jobs
+ * (https://github.com/polis-sites/polis/blob/main/docs/general/concepts/actors.md) use it twice:
+ * Clerk counts the returned set, to report a mismatch, and Chaplain compares it
+ * with following.json to decide what (if anything) to re-announce. Both reading the same set is what keeps them from drifting as
  * follow events age out of the hot table.
  *
  * Design: keep it stateless and query-time computed. No materialized follow

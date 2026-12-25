@@ -1,5 +1,5 @@
 // =============================================================================
-// HANDBOOK TRAIL MARKER — DS-to-stream thread (latest comment, Path B)
+// The latest comment on a post, whoever wrote it
 // =============================================================================
 // This file is the DS endpoint for "what is the single most-recent comment on
 // this post?" A v4 (stream-shape) site's public pages ask for it lazily, through
@@ -8,11 +8,11 @@
 // origin and shows it — exactly one comment, blessed or not. The full thread
 // stays at the origin site. Without this endpoint the stream could only show
 // blessed comments the serving site tracks locally; unblessed comments (and
-// cross-tenant comments) would be invisible.
+// comments on other sites) would be invisible.
 //
-// Trail across files (DS-to-stream, latest comment):
-//   webapp side    — webapp/internal/server/handlers_stream.go (handleStreamFocusComment)
-//   DS client      — cli-go/pkg/discovery/client.go (FetchLatestCommentsCtx)
+// Where the rest of it is:
+//   webapp side    — polis's webapp/internal/server/handlers_stream.go (handleStreamFocusComment)
+//   DS client      — polis's cli-go/pkg/discovery/client.go (FetchLatestCommentsCtx)
 //   DS endpoint    — this file (getLatestComments)
 //   sibling        — core/handlers/counts.ts (the total-count badge)
 // =============================================================================

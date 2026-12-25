@@ -2,7 +2,7 @@
  * polis publishes byte-exact vectors for every type a site signs. This service
  * verifies signatures with code of its own, so it checks that code against
  * them: contract/signed-artifacts.json is a byte-identical copy of polis's
- * docs/signet/spec/test-vectors.json (`make contract`).
+ * https://github.com/polis-sites/polis/blob/main/docs/signet/spec/test-vectors.json (`make contract`).
  *
  *   deno test --allow-read core/signed_artifact_vectors_test.ts
  */

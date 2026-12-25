@@ -20,7 +20,7 @@
  * per action below so a verifier can rebuild the bytes from the record alone.
  *
  * ⚠️ The field lists are a WIRE CONTRACT with every verifier, including
- * cli-go/pkg/discovery/witness.go. Adding a field to an action changes the
+ * polis's cli-go/pkg/discovery/witness.go. Adding a field to an action changes the
  * signed bytes of every record of that action written afterwards; removing one
  * breaks verification of every record already carried by a site. Both sides pin
  * the same golden canonical string in tests.

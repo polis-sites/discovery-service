@@ -503,7 +503,7 @@ Deno.test('commentBeseechRequested - absent/true beseeches, only literal false d
 });
 
 // WS5 ⑤: the Deno CONSUMER asserts against the SAME shared golden fixture the Go
-// PRODUCER does (cli-go/pkg/comment TestBeseechFlagContract_SharedFixture), so the
+// PRODUCER does (polis's cli-go/pkg/comment TestBeseechFlagContract_SharedFixture), so the
 // cross-language beseech-flag shape cannot drift. If you change the fixture, BOTH
 // language tests must still pass.
 // WS6 routing canary: a comment.unpublished event's actor is the COMMENT author,

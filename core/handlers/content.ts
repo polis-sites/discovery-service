@@ -591,8 +591,8 @@ async function repeatedRegistration(
  * the post author's `bless`/`review` rules and, on a match, grant the blessing
  * and sign that decision with the DS's own key. The DS no longer decides
  * anything for a user: a new request is ALWAYS pending and ALWAYS emits
- * `blessing.requested`. The post author's own software decides (Rosie, under
- * the author's grant), signs with the author's key, and tells the DS through
+ * `blessing.requested`. The post author's own site decides (the author, or
+ * an agent under the author's grant), signs with the author's key, and tells the DS through
  * POST /v1/relationships. The wake after registration is how it learns.
  *
  * Two answers are reports, not decisions: a re-registration returns an earlier

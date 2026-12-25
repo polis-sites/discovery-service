@@ -1,7 +1,7 @@
 /**
  * Tests for the canonical error-response shape (core/error_response.ts).
  *
- * Guards the invariant behind the Chaplain re-registration flood: an error
+ * Guards against a client that never backs off from a 429: an error
  * body's `error` field is ALWAYS a string (never an object), with an optional
  * sibling `code`. The Go discovery client reads `error` as a string; the
  * object-shaped variant broke that parse and masked 429s.

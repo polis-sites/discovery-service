@@ -1,17 +1,17 @@
 // =============================================================================
-// HANDBOOK TRAIL MARKER — DS-to-stream thread (aggregation, Path B)
+// Comment counts for posts, whoever wrote the comments
 // =============================================================================
-// This file is the DS endpoint for cross-tenant comment-count aggregation.
-// The webapp batches up to 50 post URLs per request and stamps the returned
+// This file is the DS endpoint that counts comments across sites.
+// polis's web app batches up to 50 post URLs per request and stamps the returned
 // counts onto stream items as they render. Without this aggregation, every
-// post from another tenant would show "0 comments" in your stream — because
+// post from another site would show "0 comments" in your stream — because
 // your site only knows its own local blessed-comment state.
 //
-// Trail across files (DS-to-stream, aggregation):
-//   webapp side    — webapp/internal/server/handlers_stream.go (populateCrossTenantCommentCounts)
+// Where the rest of it is:
+//   webapp side    — polis's webapp/internal/server/handlers_stream.go (populateCrossTenantCommentCounts)
 //   DS endpoint    — this file (getCommentCounts)
 //
-// Pull the thread:
+// Read more:
 //   github.com/polis-sites/polis/blob/main/docs/handbook/ds-to-stream.md  (tour)
 //   github.com/polis-sites/polis/blob/main/docs/ds/developer/api-reference.md (POST /v1/content/comments/counts)
 //   github.com/polis-sites/polis/blob/main/AGENTS.md                      (map)
@@ -23,9 +23,9 @@
  * Pure business logic for the POST /v1/content/comments/counts endpoint.
  *
  * Aggregates total comment counts per target post URL. Used by the
- * webapp's stream view to populate the cross-tenant comment-count badge
+ * webapp's stream view to fill in the comment-count badge
  * on each post entry. The badge would otherwise always show "0" for
- * posts authored by other tenants, since each tenant only knows its own
+ * posts on other sites, since each site only knows its own
  * local blessed-comment state.
  *
  * Design: keep it stateless and query-time aggregated. No materialized

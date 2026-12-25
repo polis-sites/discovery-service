@@ -377,8 +377,8 @@ export interface StorageAdapter {
    * (pub.polis.follow.announced minus pub.polis.follow.removed) is >= 1.
    *
    * This is the durable, archive-complete follow analog of the content
-   * path's registered-URL read: Clerk counts the returned set for parity and
-   * Chaplain diffs it against following.json, so neither drifts as follow
+   * path's registered-URL read: polis.pub's background jobs count it and compare
+   * it with a site's following.json, so neither drifts as follow
    * announce events age out of the hot table. Each target is judged by its latest
    * event alone, so sending an old announcement again can't keep a follow standing.
    *

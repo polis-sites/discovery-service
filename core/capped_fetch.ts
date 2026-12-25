@@ -23,11 +23,10 @@ import { fetchFromSite } from './outbound.ts';
 // CAPS
 // ============================================================================
 //
-// Chosen from the fleet, measured 2026-09-27 over every site listed by
-// https://ds.polis.pub/v1/sites/list (37 sites, all reachable):
+// Chosen from the largest files the network's sites served on 2026-09-27:
 //
 //   .well-known/polis                              largest 1,792 bytes
-//   content/pub.polis.core/follow/following.json   largest 3,330 bytes (22 follows)
+//   content/pub.polis.core/follow/following.json   largest 3,330 bytes
 //
 // The well-known cap leaves ~140x headroom; the document grows mainly by one
 // key-history entry per rotation, a few hundred bytes each. The following cap

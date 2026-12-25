@@ -1128,7 +1128,7 @@ Deno.test('queryStreamUnified - returns superset of individual queries', async (
 // "nothing we currently have should filter out unblessed comments for anyone
 // other than the POST AUTHOR"). The DS is not the author's site, so every
 // caller gets every comment, blessed or not
-// (docs/general/concepts/content-types.md, "What blessing does").
+// (https://github.com/polis-sites/polis/blob/main/docs/general/concepts/content-types.md, "What blessing does").
 // ============================================================================
 
 function contentOk<T>(r: T | { error: string; status: number }): T {
@@ -1277,7 +1277,7 @@ Deno.test('queryContent - post author sees pending comments on their posts', asy
 // --- actor-scoped audit: an author's own comments are NOT blessing-gated ---
 
 Deno.test('queryContent - actor-scoped query returns the author\'s own pending comments to unauthenticated', async () => {
-  // Regression for the Clerk phantom-drift bug: a "comments BY X" query must not
+  // Regression for a false mismatch in polis.pub's parity check: a "comments BY X" query must not
   // be gated by the post author's blessing — these are X's own public artifacts.
   const s = new MockStorageAdapter();
   seedContent(s, [

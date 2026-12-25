@@ -1,7 +1,7 @@
 /**
  * ds.polis.pub is behind Cloudflare, so the peer Fly reports is a Cloudflare
  * edge. CF-Connecting-IP names the visitor and is believed only from a
- * Cloudflare peer. Mirrors webapp/internal/server/cloudflare_test.go.
+ * Cloudflare peer. Mirrors polis's webapp/internal/server/cloudflare_test.go.
  */
 
 import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';

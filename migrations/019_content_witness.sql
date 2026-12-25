@@ -10,7 +10,7 @@
 -- NULL. No third state, no history, no conditional preservation.
 --
 -- The DS is a CACHE of witness testimony; the site's published witness file is
--- the RECORD (Law 1). (type, url) is UNIQUE and rows are UPSERTED, so a
+-- the RECORD. (type, url) is UNIQUE and rows are UPSERTED, so a
 -- re-registration overwrites these columns — including with NULL when the DS
 -- runs without a witness key. That is the cache going cold, not data loss. A
 -- NULL here means "the DS cannot tell you", NEVER "no witness ever existed",

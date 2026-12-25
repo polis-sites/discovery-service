@@ -1,8 +1,8 @@
 /**
  * Polis Discovery Service - Policy Engine
  *
- * Port of the Go policy parser + evaluator (cli-go/pkg/policy/).
- * Provides the same grammar, matching rules, and first-match-wins semantics.
+ * The same grammar as polis's Go policy parser and evaluator (cli-go/pkg/policy/ there):
+ * the same matching rules, and the first rule that matches wins.
  */
 
 // ============================================================================
@@ -32,11 +32,11 @@ export type Decision = 'allow' | 'deny' | 'emit' | 'omit' | 'bless' | 'review';
  * ParseMode indicates which policy layer a rule is being parsed for.
  * Different layers accept different verb + type combinations.
  *
- * - 'tenant': rules from tenant rules.jsonl files (Layer 1 + Layer 2).
- * - 'operator': DS operator policies (Layer 3, stream ingestion). ⛔ Operator
- *   rows may still SAY bless/review; nothing applies them (see isValidForOperator).
+ * - 'tenant': one site's own rules, from its rules.jsonl (Layer 1 + Layer 2).
+ * - 'operator': DS operator policies (Layer 3, stream ingestion). Operator
+ *   rows may still say bless/review; nothing applies them (see isValidForOperator).
  *
- * See docs/general/reference/policy-grammar.md for the authoritative matrix.
+ * See https://github.com/polis-sites/polis/blob/main/docs/general/reference/policy-grammar.md for the authoritative matrix.
  */
 export type ParseMode = 'tenant' | 'operator';
 
@@ -45,7 +45,7 @@ export interface EvalContext {
   followingDomains?: Set<string>;
   followerDomains?: Set<string>;
   /**
-   * Resolves `thread-blessed` for one thread. ⛔ NOT DS-specific, and nothing in
+   * Resolves `thread-blessed` for one thread. Not DS-specific, and nothing in
    * this service supplies it: a blessing is decided on the post author's own
    * site, which answers this from its own blessed.json. Only the parity test
    * passes one, to pin what the discovery service's removed evaluation computed.
@@ -80,9 +80,9 @@ const VALID_SOURCES = new Set(['all', 'none', 'following', 'followers', 'self', 
  * Grammar:
  *   <allow|deny|emit|omit|bless|review> <type|all|none> from <all|none|following|followers|self|thread-blessed> [at <domain>] [on <target>]
  *
- * ⭐ `at <domain>` is exactly that name. In 'operator' mode a DENY may say
+ * `at <domain>` is exactly that name. In 'operator' mode a DENY may say
  * `at *.<domain>`: that domain AND every name under it. An allow may not, and a
- * tenant's rule may not (there it stays a name no actor has).
+ * site's own rule may not (there it stays a name no actor has).
  *
  * The legacy "emit pub.polis.comment.blessing from X" form parses as if it
  * were "bless pub.polis.comment from X" so historical DS-signed attestations
@@ -90,9 +90,9 @@ const VALID_SOURCES = new Set(['all', 'none', 'following', 'followers', 'self', 
  * signature verification) should preserve it alongside the parsed form —
  * evaluate() returns the raw input string in EvalResult.rule.
  *
- * Mode selects which layer's validation matrix applies. Tenant files are
+ * Mode selects which layer's validation matrix applies. A site's own files are
  * parsed in 'tenant' mode; DS operator policies in 'operator' mode.
- * Defaults to 'tenant' (the common case). See docs/general/reference/policy-grammar.md.
+ * Defaults to 'tenant' (the common case). See https://github.com/polis-sites/polis/blob/main/docs/general/reference/policy-grammar.md.
  */
 export function parseRule(rule: string, mode: ParseMode = 'tenant'): ParsedRule | null {
   const tokens = rule.trim().split(/\s+/);
@@ -156,7 +156,7 @@ export function isAtOrUnder(domain: string, parent: string): boolean {
 
 /**
  * Returns true if a parsed rule's verb + type combination is valid for
- * the given layer. See docs/general/reference/policy-grammar.md for the full matrix.
+ * the given layer. See https://github.com/polis-sites/polis/blob/main/docs/general/reference/policy-grammar.md for the full matrix.
  */
 function isValidForLayer(r: ParsedRule, mode: ParseMode): boolean {
   // "all" / "none" catch-alls with allow/deny are permitted in either mode.
@@ -186,11 +186,11 @@ function isValidForTenant(r: ParsedRule): boolean {
 
 function isValidForOperator(r: ParsedRule): boolean {
   // Layer 3: allow/deny gate stream ingestion for any pub.polis.* type — live.
-  // ⛔ bless/review PARSE for pub.polis.comment and are never applied: this
+  // bless/review parse for pub.polis.comment and are never applied: this
   // service decides no blessing for a user (they used to be its fallback when a
-  // tenant's rules could not be fetched). Kept accepted so existing seeded rows
+  // site's rules could not be fetched). Kept accepted so existing seeded rows
   // and stored operator policies still load.
-  // emit/omit belong to the tenant outbound layer and are rejected here.
+  // emit/omit belong to a site's own outbound layer and are rejected here.
   if (r.action === 'allow' || r.action === 'deny') return true;
   if (r.action === 'bless' || r.action === 'review') {
     return r.type === 'pub.polis.comment';
@@ -260,11 +260,11 @@ function matchesSync(rule: ParsedRule, evt: PolicyEvent, ctx: EvalContext): bool
 
 /**
  * Evaluate policies synchronously; a `thread-blessed` rule never matches here.
- * ⭐ THIS is the entry point this service uses, in 'operator' mode, to gate
+ * This is the entry point this service uses, in 'operator' mode, to gate
  * stream ingestion (stream.ts). It decides no blessing for anyone.
  *
- * `mode` selects the parser validation matrix — 'tenant' for tenant
- * rules.jsonl policies (the default), 'operator' for DS ds_operator_policies
+ * `mode` selects the parser validation matrix — 'tenant' for a site's
+ * own rules.jsonl (the default), 'operator' for DS ds_operator_policies
  * rows. Rules that fail validation for the target layer are skipped.
  */
 export function evaluate(
@@ -292,8 +292,8 @@ export function evaluate(
 /**
  * Evaluate policies with async `thread-blessed` resolution.
  *
- * ⛔ NOT A PRODUCTION ENTRY POINT, AND NOTHING HERE MAY CALL IT. This is the
- * RETAINED REFERENCE IMPLEMENTATION of the blessing evaluation this service no
+ * ⛔ Not a production entry point: nothing here may call it. This is the
+ * retained reference implementation of the blessing evaluation this service no
  * longer performs: it used to fetch the post author's rules and decide, and
  * that act was removed (it may enforce, never act for a user). It is kept, and
  * must not be deleted, because the shared parity fixture
@@ -301,9 +301,9 @@ export function evaluate(
  * pins what the removed evaluation computed, and the post author's own
  * implementation is checked against it.
  *
- * Blessing is decided on the post author's site: webapp
- * internal/server/rosie.go (rosieEvaluate, the agent) and CLI
- * following/social.go (FollowWithBlessing, the user's own act).
+ * Blessing is decided on the post author's site, in polis:
+ * webapp/internal/server/rosie.go (the user's agent) and
+ * cli-go/pkg/following/social.go (FollowWithBlessing, the user's own act).
  */
 export async function evaluateAsync(
   policies: Policy[],
@@ -368,7 +368,7 @@ export function parsePolicyFile(content: string): Policy[] {
 // ============================================================================
 
 /**
- * ⭐ THE ONE DECLARATION OF THE DS's DEFAULT OPERATOR (Layer 3) RULES, in
+ * The one declaration of the DS's default operator (Layer 3) rules, in
  * evaluation order. Two things are produced from it, and a test holds both to
  * it (default_policies_test.ts):
  *
@@ -377,13 +377,13 @@ export function parsePolicyFile(content: string): Policy[] {
  *     so the test reads the seed out of the schema and compares.
  *   - the in-memory FALLBACK (getDSDefaultPolicies): at boot, when the table is
  *     EMPTY or unreadable, server/src/index.ts hands these to setDSPolicies().
- *     ⛔ Nothing writes the table there, and that in-memory set lasts only until
+ *     Nothing writes the table there, and that in-memory set lasts only until
  *     the operator-policy cache next reloads (30s TTL).
  *
- * The four allows are live Layer 3 ingestion policy. ⛔ The three bless rows are
- * NEVER EVALUATED: they parse, and this service decides no blessing for anyone
+ * The four allows are live Layer 3 ingestion policy. The three bless rows are
+ * never evaluated: they parse, and this service decides no blessing for anyone
  * (the post author's own site does). They are kept so a fresh install matches
- * existing ones. See docs/general/reference/policy-grammar.md.
+ * existing ones. See https://github.com/polis-sites/polis/blob/main/docs/general/reference/policy-grammar.md.
  */
 export const DS_DEFAULT_OPERATOR_RULES: readonly string[] = Object.freeze([
   'allow pub.polis.post from all',

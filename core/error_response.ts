@@ -6,8 +6,9 @@
  * the Go discovery client unmarshals `error` into a string field, and the
  * `{ error: { code, message } }` object variant that some routes used to emit
  * broke that parse — a 429 then surfaced as "failed to parse response" instead
- * of a rate-limit signal, so Chaplain never backed off and re-registered the
- * same posts every sweep (the discover re-registration flood).
+ * of a rate-limit signal, so the job that re-registers
+ * missed posts for polis.pub's sites never backed off, and sent the same posts
+ * again on every pass.
  *
  * Keep this the SINGLE constructor for error bodies (server/src/index.ts routes
  * every error through errBody/jsonErr) so the shape can't drift again.

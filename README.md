@@ -37,12 +37,14 @@ records to share with the Discovery Service and which to keep unlisted.
 
 ## How the code is laid out
 
+A comment that names *polis's* `cli-go/…` or `webapp/…` means a path in [polis's own repository](https://github.com/polis-sites/polis), not here.
+
 | Folder | What it holds |
 |---|---|
 | [`core/`](core/README.md) | the logic: one function per endpoint in `core/handlers/`, validation, signatures, policy, and `core/storage.ts`, the interface to the database. No HTTP framework and no database client |
 | `server/` | what runs: the HTTP routes (`server/src/index.ts`, Hono on Deno), the Postgres implementation of that interface (`server/src/postgres-storage.ts`), and the image it is deployed as |
 | `schema/` | `postgres.sql`, the whole database, applied at every start; its comments say what each table is for |
-| `migrations/` | the history of that schema: a record, not steps to run. The earliest are from the service's first platform |
+| [`migrations/`](migrations/README.md) | the history of that schema: a record, not steps to run. The earliest are from the service's first platform |
 | `contract/`, `core/contract-fixtures/` | the exact bytes this code and polis's must agree on ([contract](contract/README.md)) |
 | `scripts/` | the deploy, and the checks that guard it |
 

@@ -1,20 +1,20 @@
 // =============================================================================
-// HANDBOOK TRAIL MARKER — PQL grammar (TypeScript / DS side)
+// PQL, polis's query language: the parser this service uses
 // =============================================================================
-// The DS parser of the URL-as-filter thread. Walks a PQL sentence positionally
-// and produces a Filter the DS stream dispatcher maps to StreamQueryFilters
+// A PQL sentence is also a URL (/pql/all+posts+by+date). This walks one word by
+// word and produces a Filter, which the stream handler maps to StreamQueryFilters
 // (see pqlToStreamQueryFilters in handlers/stream.ts).
 //
-// The canonical vocabulary lives in docs/general/reference/pql-vocabulary.json; the
-// cross-language contract is docs/general/reference/pql-golden.jsonl. Both parsers
+// The canonical vocabulary lives in https://github.com/polis-sites/polis/blob/main/docs/general/reference/pql-vocabulary.json; the
+// cross-language contract is https://github.com/polis-sites/polis/blob/main/docs/general/reference/pql-golden.jsonl. Both parsers
 // (Go/TS) assert against that golden corpus so the grammar can never drift.
 // The tables below are a hand-mirror of the JSON — pql.test.ts asserts they
 // match it.
 //
-// Trail across files (URL-as-filter):
-//   spec      — docs/general/reference/pql.md
-//   vocab     — docs/general/reference/pql-vocabulary.json (canonical) + pql-golden.jsonl
-//   Go parser — cli-go/pkg/pql/pql.go (the site's: /pql/<sentence>, /v1/query)
+// Where the rest of it is:
+//   spec      — https://github.com/polis-sites/polis/blob/main/docs/general/reference/pql.md
+//   vocab     — https://github.com/polis-sites/polis/blob/main/docs/general/reference/pql-vocabulary.json (canonical) + pql-golden.jsonl
+//   Go parser — polis's cli-go/pkg/pql/pql.go (the site's: /pql/<sentence>, /v1/query)
 //   TS parser — this file
 //
 // Grammar: qualifier type relation scope [modifier]
@@ -171,7 +171,7 @@ export type PQLParse = { filter: Filter; error?: undefined } | { filter?: undefi
 
 /**
  * parsePQLWithReason is parsePQL saying why a sentence does not parse, in the
- * same words the Go parser uses (cli-go/pkg/pql), so a site and the DS answer
+ * same words the Go parser uses (polis's cli-go/pkg/pql), so a site and the DS answer
  * one mistake alike. A reason quotes only the caller's own tokens.
  */
 export function parsePQLWithReason(sentence: string, defaultScope?: string): PQLParse {
@@ -238,7 +238,7 @@ export function parsePQLWithReason(sentence: string, defaultScope?: string): PQL
 
 /**
  * parsePQL turns a PQL sentence into a Filter, or null if malformed. When
- * defaultScope is provided (the serving tenant on a tenant surface; the DS
+ * defaultScope is provided (on a site, that site's own domain; the DS
  * passes a placeholder), an omitted from/about clause defaults to
  * { relation: "from", scope: defaultScope }.
  */
@@ -315,7 +315,7 @@ function modifierToTokens(modifier: string): string[] | null {
 
 /**
  * composePQL is the inverse of parsePQL. When defaultScope is provided and the
- * filter is the tenant default (relation=from, scope=defaultScope), the
+ * filter is the site's own default (relation=from, scope=defaultScope), the
  * relation+scope clause is omitted. Returns null for an invalid filter.
  */
 export function composePQL(f: Filter, defaultScope?: string): string | null {

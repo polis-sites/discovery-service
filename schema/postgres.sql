@@ -158,7 +158,7 @@ CREATE INDEX IF NOT EXISTS idx_ds_content_metadata_gin ON ds_content_metadata US
 CREATE INDEX IF NOT EXISTS idx_ds_content_metadata_status ON ds_content_metadata(status);
 
 -- Partial expression index on metadata->>'in_reply_to' restricted to active
--- comments. Powers GET /v1/content/comments/counts — the cross-tenant post
+-- comments. Powers GET /v1/content/comments/counts — the
 -- comment-count badge in the stream view. Partial form keeps the index
 -- small (only active comment rows), and the expression form lets PG hit
 -- the index for the GROUP BY metadata->>'in_reply_to' aggregation.
@@ -266,7 +266,7 @@ CREATE INDEX IF NOT EXISTS idx_ds_events_type_created_at ON ds_events(type, crea
 CREATE TABLE IF NOT EXISTS ds_events_archive (LIKE ds_events INCLUDING ALL);
 
 -- Who signed an event, on whose behalf, under what authority
--- (migration 020). ⚠️ Added to BOTH tables, in the same order, AFTER the archive
+-- (migration 020). Added to BOTH tables, in the same order, AFTER the archive
 -- exists: archive_events() moves rows with SELECT *, which is positional.
 -- Nullable and never backfilled — NULL means "not recorded", never "self".
 ALTER TABLE ds_events ADD COLUMN IF NOT EXISTS signed_by TEXT;
@@ -400,17 +400,17 @@ CREATE TRIGGER tr_ds_operator_policies_bf_update
   EXECUTE FUNCTION operator_policy_updated();
 
 -- Seed default operator policies (on any boot that finds the table empty, so a
--- fresh install). ⛔ These rows are DS_DEFAULT_OPERATOR_RULES in
+-- fresh install). These rows are DS_DEFAULT_OPERATOR_RULES in
 -- core/policy.ts, the one declaration, which the in-memory fallback is built
 -- from; core/default_policies_test.ts fails if this list and it differ.
 -- The four allow rules gate Layer 3 stream ingestion (stream.ts) and are live.
--- The three bless rules are NEVER EVALUATED. They parse (isValidForOperator
+-- The three bless rules are never evaluated. They parse (isValidForOperator
 -- accepts bless/review on pub.polis.comment, so rows already stored still
 -- load), and nothing applies them: they were this service's fallback blessing
--- policy when a tenant's published rules could not be fetched, and it no longer
--- fetches a tenant's rules or decides a blessing for anyone — the post author's
+-- policy when a site's published rules could not be fetched, and it no longer
+-- fetches a site's rules or decides a blessing for anyone — the post author's
 -- own site does. Kept so a fresh install matches existing ones.
--- See docs/general/reference/policy-grammar.md.
+-- See https://github.com/polis-sites/polis/blob/main/docs/general/reference/policy-grammar.md.
 INSERT INTO ds_operator_policies (active, policy)
 SELECT true, unnest(ARRAY[
   'allow pub.polis.post from all',

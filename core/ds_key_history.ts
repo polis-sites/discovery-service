@@ -24,7 +24,7 @@
  * published row; only a STAGED (unpublished) handover is ever replaced.
  *
  * ⚠️ The canonical form is a WIRE CONTRACT with every verifier, including
- * cli-go/pkg/discovery (dskeyhistory.go). Both sides pin the same golden bytes
+ * polis's cli-go/pkg/discovery (dskeyhistory.go). Both sides pin the same golden bytes
  * from contract-fixtures/ds-key-handover.json.
  */
 
@@ -278,7 +278,7 @@ export async function stageHandover(
  * signature, consecutive epochs, unique key ids, each later entry's handover
  * verifying against its predecessor under the handover namespace. Returns the
  * first problem, or null. Used by the DS's own tests; the Go verifier is
- * cli-go/pkg/discovery.
+ * polis's cli-go/pkg/discovery.
  */
 export async function verifyHistoryDocument(doc: DSKeyHistoryDocument, ds: string): Promise<string | null> {
   const entries = [...doc.history, doc.current];

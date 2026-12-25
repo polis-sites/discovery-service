@@ -292,8 +292,8 @@ Deno.test('rotateKey - no signer, no witness, rotation still succeeds', async ()
 
 // ============================================================================
 // GOLDEN BYTES — the shared contract fixture, read by this test AND by
-// cli-go/pkg/discovery/witness_test.go, quoted verbatim in
-// docs/signet/spec/witness.md. The constants below are the same strings, kept
+// polis's cli-go/pkg/discovery/witness_test.go, quoted verbatim in
+// https://github.com/polis-sites/polis/blob/main/docs/signet/spec/witness.md. The constants below are the same strings, kept
 // so a failure here names the case without opening the fixture.
 // ============================================================================
 

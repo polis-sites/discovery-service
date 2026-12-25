@@ -1,5 +1,5 @@
 /**
- * Policy engine tests — parity with Go implementation (cli-go/pkg/policy/).
+ * Policy engine tests — parity with Go implementation (polis's cli-go/pkg/policy/).
  *
  * Covers v2 grammar (bless / review verbs), layer-aware validation,
  * and legacy "emit pub.polis.comment.blessing" translation.

@@ -488,8 +488,8 @@ app.get('/v1/sites/check', async (c) => {
 
 // Paginated site directory listing. Read-only,
 // unauthenticated; the underlying view excludes the email column so
-// responses can't leak operator emails. Powers the SPA's
-// "all profiles from all of polis" qualifier (webapp proxies through
+// responses can't leak operator emails. Answers
+// "all profiles from all polis" in polis's web app (which asks through
 // /api/profiles).
 app.get('/v1/sites/list', async (c) => {
   const rateLimited = await checkIPLimit(c.req.raw, 'sites-list', dsConfig.ipRateLimits.sitesList);
@@ -888,7 +888,7 @@ app.get('/v1/relationships', async (c) => {
 // computed across ds_events + ds_events_archive so follows whose announce
 // aged past the retention window still count. Public read — the follow graph
 // is public (same posture as GET /v1/stream type=pub.polis.follow.announced).
-// Powers Clerk follow parity + Chaplain follow reconciliation, which must read
+// Read by polis.pub's background jobs that check and re-announce follows, which must read
 // the same durable set to avoid drift as follow events age out of the hot table.
 //
 // Response: { "targets": ["<domain>", ...], ds_signature, ds_key_id }
@@ -984,7 +984,7 @@ app.get('/v1/stream', async (c) => {
 // webapp/auth API resolves those against the authenticated owner). A missing
 // from/about clause defaults to scope=all-polis (the DS is the cross-tenant
 // index, so "all posts by date" means across all of polis). Returns the shared
-// versioned envelope; `items` are stream events. See docs/general/reference/pql.md and
+// versioned envelope; `items` are stream events. See https://github.com/polis-sites/polis/blob/main/docs/general/reference/pql.md and
 // docs/ds/developer/pql-json-api.md.
 app.get('/pql/:sentence', async (c) => {
   const rateLimited = await checkIPLimit(c.req.raw, 'stream', dsConfig.ipRateLimits.stream);

@@ -350,7 +350,7 @@ function peerIP(req: Request): string {
 // client. Cloudflare names the visitor in CF-Connecting-IP — which anyone who
 // reaches the Fly app directly can also set, so it is believed ONLY when the
 // peer is itself a Cloudflare address. Mirrors the hosted webapp's
-// webapp/internal/server/cloudflare.go.
+// polis's webapp/internal/server/cloudflare.go.
 //
 // CLOUDFLARE_RANGES is Cloudflare's published list, from
 // https://www.cloudflare.com/ips-v4 and https://www.cloudflare.com/ips-v6
@@ -1092,10 +1092,10 @@ export function relationshipMarker(p: Record<string, unknown>): AgentMarker | nu
   const hasGrant = p.grant !== undefined && p.grant !== null && p.grant !== '';
   if (!hasAgent && !hasGrant) return null;
   if (!hasAgent || !hasGrant) return 'an agent marker needs both agent and grant';
-  // The user's name for the agent (delegation.md §3), as the Go client writes
+  // The user's name for the agent (https://github.com/polis-sites/polis/blob/main/docs/signet/spec/delegation.md §3), as the Go client writes
   // it into a post's or comment's frontmatter: a letter or digit first, then
   // letters, digits, spaces, '.', '_' or '-', at most 64, untrimmed space
-  // refused. ("Claude Code" is a connection's name; "rosie" Rosie's.)
+  // refused. ("Claude Code" is one a user gave a connection; "rosie" is polis's own agent.)
   if (
     typeof p.agent !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$/.test(p.agent) ||
     p.agent.trim() !== p.agent || !/[A-Za-z]/.test(p.agent)

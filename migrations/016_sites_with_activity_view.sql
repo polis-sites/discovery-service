@@ -4,7 +4,7 @@
 -- across ds_events per actor. Powers the new GET /v1/sites/list
 -- endpoint (06-profiles Phase 3) with sort=activity. Also exposes a
 -- post_count column (filtered to type='pub.polis.post.published') so
--- the SPA can show "N posts" inline in the profile entry without a
+-- polis's web app can show "N posts" inline in the profile entry without a
 -- second round-trip.
 --
 -- View-only — no schema change to the underlying tables, no backfill,
