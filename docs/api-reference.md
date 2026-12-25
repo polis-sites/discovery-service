@@ -1312,7 +1312,7 @@ carrying the operator's API key (`Authorization: Bearer <key>`, the key the admi
 {
   "status": "ok",
   "service": "polis-ds",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "source": {
     "core": "<40-hex git tree hash>",
     "schema": "<40-hex git tree hash>",
@@ -1324,7 +1324,7 @@ carrying the operator's API key (`Authorization: Bearer <key>`, the key the admi
 {
   "status": "ok",
   "service": "polis-ds",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "source": { "core": "…", "schema": "…", "server": "…" },
   "uptime_seconds": 12345,
   "registered_sites": 42,
