@@ -21,7 +21,7 @@ import {
   sameSignature,
   validateSignedRequestTimestamp,
 } from '../validation.ts';
-import { emitEvent } from '../stream.ts';
+import { emitEvent, refusedByOperator } from '../stream.ts';
 import { loadListingFilter, parseListingParam } from '../listing.ts';
 
 /** The largest `version` the database's column holds. */
@@ -75,6 +75,9 @@ export async function registerSite(
   if (!domainSafety.safe) {
     return { error: domainSafety.reason!, status: 400 };
   }
+
+  const refusal = await refusedByOperator(storage, domain, 'pub.polis.site.registered');
+  if (refusal) return refusal;
 
   if (input.timestamp !== undefined) {
     const tsError = validateSignedRequestTimestamp(input.timestamp);

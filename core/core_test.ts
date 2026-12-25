@@ -54,6 +54,9 @@ import {
 } from './validation.ts';
 import { DEFAULT_CONFIG } from './config.ts';
 
+/** This service's own address, which no `*.` rule may take in. */
+const OWN_HOST = 'ds.polis.pub';
+
 // ============================================================================
 // MOCK STORAGE ADAPTER
 // ============================================================================
@@ -664,7 +667,7 @@ Deno.test('isBlocked - a domain block made after the seeded allows still blocks'
   // allow comes first; blockDomain places its deny AHEAD of it, so the block
   // takes effect without the operator ordering anything by hand.
   await s.addOperatorPolicy('allow pub.polis.post from all');
-  await blockDomain(s, 'evil.example.com');
+  await blockDomain(s, OWN_HOST, 'evil.example.com');
   invalidateDSPolicies();
   const result = await isBlocked(s, 'evil.example.com', 'pub.polis.post.published');
   assertEquals(result.blocked, true);
@@ -1614,14 +1617,14 @@ Deno.test('queryRelationships - granted blessings visible without auth', async (
 
 Deno.test('addOperatorPolicy - validates rule syntax', async () => {
   const s = new MockStorageAdapter();
-  const result = await addOperatorPolicy(s, 'invalid rule syntax');
+  const result = await addOperatorPolicy(s, OWN_HOST, 'invalid rule syntax');
   assertExists('error' in result && result);
   assertEquals((result as { error: string; status: number }).status, 400);
 });
 
 Deno.test('addOperatorPolicy - accepts valid rules', async () => {
   const s = new MockStorageAdapter();
-  const result = await addOperatorPolicy(s, 'deny pub.polis.post from all', 'test');
+  const result = await addOperatorPolicy(s, OWN_HOST, 'deny pub.polis.post from all', 'test');
   assertEquals((result as { success: true; id: number }).success, true);
   assertEquals(s.operatorPolicies.length, 1);
   assertEquals(s.operatorPolicies[0].policy, 'deny pub.polis.post from all');
@@ -1629,14 +1632,14 @@ Deno.test('addOperatorPolicy - accepts valid rules', async () => {
 
 Deno.test('addOperatorPolicy - rejects empty policy', async () => {
   const s = new MockStorageAdapter();
-  const result = await addOperatorPolicy(s, '');
+  const result = await addOperatorPolicy(s, OWN_HOST, '');
   assertExists('error' in result && result);
   assertEquals((result as { error: string; status: number }).status, 400);
 });
 
 Deno.test('addOperatorPolicy - rejects overly long policy', async () => {
   const s = new MockStorageAdapter();
-  const result = await addOperatorPolicy(s, 'deny ' + 'a'.repeat(500) + '.x from all');
+  const result = await addOperatorPolicy(s, OWN_HOST, 'deny ' + 'a'.repeat(500) + '.x from all');
   assertExists('error' in result && result);
   assertEquals((result as { error: string; status: number }).status, 400);
 });
@@ -1653,9 +1656,9 @@ Deno.test('updateOperatorPolicy - enables/disables by id', async () => {
   const s = new MockStorageAdapter();
   const { id } = await s.addOperatorPolicy('deny pub.polis.post from all');
   assertEquals(s.operatorPolicies[0].active, true);
-  await updateOperatorPolicy(s, id, { active: false });
+  await updateOperatorPolicy(s, OWN_HOST, id, { active: false });
   assertEquals(s.operatorPolicies[0].active, false);
-  await updateOperatorPolicy(s, id, { active: true });
+  await updateOperatorPolicy(s, OWN_HOST, id, { active: true });
   assertEquals(s.operatorPolicies[0].active, true);
 });
 
@@ -1734,7 +1737,7 @@ Deno.test('listOperatorPolicies - empty store returns empty cursor', async () =>
 
 Deno.test('blockDomain - convenience adds deny rule', async () => {
   const s = new MockStorageAdapter();
-  const result = await blockDomain(s, 'evil.com', 'spammer');
+  const result = await blockDomain(s, OWN_HOST, 'evil.com', 'spammer');
   assertEquals('success' in result && result.success, true);
   assertEquals(s.operatorPolicies.length, 1);
   assertEquals(s.operatorPolicies[0].policy, 'deny all from all at evil.com');
@@ -1743,7 +1746,7 @@ Deno.test('blockDomain - convenience adds deny rule', async () => {
 
 Deno.test('unblockDomain - removes matching deny rules', async () => {
   const s = new MockStorageAdapter();
-  await blockDomain(s, 'evil.com');
+  await blockDomain(s, OWN_HOST, 'evil.com');
   assertEquals(s.operatorPolicies.length, 1);
   const result = await unblockDomain(s, 'evil.com');
   assertEquals('success' in result && result.removed, 1);

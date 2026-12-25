@@ -81,11 +81,13 @@ Deno.test('listing - the filter agrees with evaluate() for every domain', () => 
     getDSDefaultPolicies(),
     [...SEEDED, ...rows('allow pub.polis.listing from all at a.example', 'deny all from all at b.example', 'allow pub.polis.listing from all at b.example')],
     rows('deny pub.polis.listing from all at a.example', 'allow all from all', 'deny pub.polis.listing from all at c.example'),
+    rows('allow pub.polis.listing from all at x.a.example', 'deny all from all at *.a.example', 'allow pub.polis.listing from all at y.a.example', 'deny pub.polis.listing from all at b.example', 'allow all from all'),
+    rows('allow pub.polis.listing from all at x.a.example', 'deny all from all at *.a.example', 'allow pub.polis.listing from all at y.a.example', 'allow pub.polis.listing from all at b.example'),
     rows('allow pub.polis.listing from all at c.example', 'deny all from all', 'allow pub.polis.listing from all at a.example'),
   ];
   for (const policies of sets) {
     const f = listingFilterFromPolicies(policies);
-    for (const d of ['a.example', 'b.example', 'c.example', 'd.example']) {
+    for (const d of ['a.example', 'b.example', 'c.example', 'd.example', 'x.a.example', 'y.a.example', 'z.a.example', 'aa.example']) {
       const r = evaluate(policies, { type: LISTING_TYPE, actorDomain: d }, {}, 'operator');
       assertEquals(isListed(f, d), r.matched && r.decision === 'allow', `${d} under ${JSON.stringify(policies)}`);
     }

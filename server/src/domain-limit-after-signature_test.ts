@@ -9,6 +9,9 @@
  * What bounds unsigned requests instead is the per-client limit, which every write route counts before it
  * reads the body (the last test here).
  *
+ * The same requests also show what an operator's block covers: every write that adds something, and none of
+ * the three by which a site leaves.
+ *
  *   deno test --allow-read --allow-net --allow-env --allow-write server/src/domain-limit-after-signature_test.ts
  */
 
@@ -349,6 +352,41 @@ for (const e of ENDPOINTS) {
         assertEquals(r.status, 429, `${r.status} ${r.error}`);
         assert(r.error?.includes('Rate limit exceeded'), r.error);
       });
+    });
+  });
+}
+
+// A block covers every write that adds something, and none that takes something away.
+const LEAVING = new Set(['site unregistration', 'content unregistration', 'content unpublish']);
+
+for (const e of ENDPOINTS) {
+  const leaving = LEAVING.has(e.name);
+  Deno.test(`${e.name} - a blocked domain is ${leaving ? 'still served' : 'refused before its key is fetched'}`, async () => {
+    await withWorld(async (w) => {
+      await e.setup?.(w);
+      const send = async (rules: string[]) => {
+        setDSPolicies([...rules.map((policy) => ({ active: true, policy })), ...getDSDefaultPolicies()]);
+        return await e.send(w, await e.request(w, w.alice.priv));
+      };
+      if (leaving) {
+        assertEquals((await send([`deny all from all at ${ALICE}`])).error, undefined);
+        return;
+      }
+      setOutboundStub(() => {
+        throw new Error('a refused write fetched something');
+      });
+      for (const at of [ALICE, '*.example.org', `*.${ALICE}`]) {
+        const r = await send([`deny all from all at ${at}`]);
+        assertEquals([r.status, r.error], [403, `Denied by operator policy: deny all from all at ${at}`]);
+      }
+      assertEquals(await spent(w, e.counter), 0);
+      // Rules that can't be read are no verdict on the domain.
+      invalidateDSPolicies();
+      const storage = w.db.storage;
+      const read = storage.getOperatorPolicies;
+      storage.getOperatorPolicies = () => Promise.reject(new Error('down'));
+      assertEquals((await e.send(w, await e.request(w, w.alice.priv))).status, 503);
+      storage.getOperatorPolicies = read;
     });
   });
 }

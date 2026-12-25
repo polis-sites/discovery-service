@@ -457,6 +457,14 @@ WHERE NOT EXISTS (
   SELECT 1 FROM ds_operator_policies WHERE policy = 'allow pub.polis.listing from all'
 );
 
+-- ds_write_pause: one row means the operator has paused public writes, no row
+-- means they are open (server/src/write-pause.ts).
+CREATE TABLE IF NOT EXISTS ds_write_pause (
+  only_row   BOOLEAN PRIMARY KEY DEFAULT true CHECK (only_row),
+  reason     TEXT NOT NULL,
+  paused_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- admin_audit_log: audit trail for admin actions.
 CREATE TABLE IF NOT EXISTS admin_audit_log (
   id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

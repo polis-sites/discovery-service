@@ -24,10 +24,12 @@ Rules use the Layer 3 vocabulary of the
 [policy grammar](https://github.com/polis-sites/polis/blob/main/docs/general/reference/policy-grammar.md) (`allow`/`deny`),
 are evaluated in position order (first match wins: a rule naming a domain
 goes first by default, any other rule last, and `"position": "first"|"last"` or
-`"before": <id>` on a POST or PATCH sets it), and gate the event
-stream: an event whose actor or type a `deny` rule matches is not recorded, and
-a direct `POST /v1/stream` from it is rejected with 403. No matching rule means
-allow. Changes made through this API take effect immediately.
+`"before": <id>` on a POST or PATCH sets it), and gate every write that adds
+something: registering a site or content, deciding a blessing, rotating a key,
+announcing a branch, publishing an event. A write a `deny` rule matches, by its
+domain or its type, is refused with `403` and the rule, before the site's key is
+fetched. No matching rule means allow. Changes made through this API take effect
+at once on the machine that takes them, and within 30 seconds on any other.
 
 A fresh install seeds eight rules: four `allow` rules (posts, comments, follows and sites from all), three `bless`
 rules, and `allow pub.polis.listing from all` last. The three `bless` rules are never evaluated: the service decides no
@@ -71,12 +73,67 @@ curl -X POST -H "Authorization: Bearer $KEY" \
   -d '{"domain":"spam.example.com","reason":"spam"}' \
   "$DS_URL/v1/admin/block/domain"
 
-# Unblock a domain (removes every "deny all from all at <domain>" rule, case-insensitive)
+# Block it together with every name under it (adds "deny all from all at *.<domain>")
+curl -X POST -H "Authorization: Bearer $KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"domain":"spam.example.com","subdomains":true,"reason":"a flood from fresh subdomains"}' \
+  "$DS_URL/v1/admin/block/domain"
+
+# Unblock a domain (removes every "deny all from all at <domain>" rule, case-insensitive;
+# with "subdomains":true, the "*." rules instead)
 curl -X DELETE -H "Authorization: Bearer $KEY" \
   -H "Content-Type: application/json" \
   -d '{"domain":"spam.example.com"}' \
   "$DS_URL/v1/admin/block/domain"
 ```
+
+**What a block covers.** Every write from the domain that adds something is
+refused with `403` and a message naming the rule: registering the site or its
+content, blessing decisions, key rotations, branch announcements and stream
+events. It also leaves the site directory (next section).
+
+**What it leaves alone:**
+
+- **The domain can still leave.** `POST /v1/sites/unregister`, `/v1/content/unregister` and `/v1/content/unpublish`
+  work. The removal takes effect here, but its stream event is not recorded, so followers are not told of it.
+- **What it wrote before the block stays**, and stays readable. Remove it with a stream purge or
+  `POST /v1/admin/sites/delete`.
+- **Reads** are open to everyone, so to it too.
+
+**One name, or everything under it.** A block names exactly one domain: `spam.example.com` says nothing of
+`a.spam.example.com`. Someone with wildcard DNS has as many fresh names, each with its own limits, as they like, and
+`"subdomains": true` covers them all. ⛔ It is refused (`400`) when it would cover this service's own address
+(`DS_PUBLIC_URL`), because the sites an operator hosts are often its neighbours: `ds.polis.pub` can't block
+`*.polis.pub` or `*.pub`. ⚠️ That is the only protection. A host you don't run, where many unrelated people have names,
+is yours to think about before you block all of it.
+
+### Pausing writes
+
+For a flood no block or limit holds: many domains, from many addresses. It refuses **every** public write and keeps reads
+up, with no restart.
+
+```bash
+# Pause (a reason is required; it is for you, and is not shown to anyone refused)
+curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"reason":"flood of new registrations"}' "$DS_URL/v1/admin/writes/pause"
+
+# Is it on, since when, and why
+curl -H "Authorization: Bearer $KEY" "$DS_URL/v1/admin/writes"
+
+# Resume (the reason is optional)
+curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"reason":"over"}' "$DS_URL/v1/admin/writes/resume"
+```
+
+- A paused write answers `503`, `Retry-After: 300` and `WRITES_PAUSED`, before its body is read: no signature check, no
+  outbound fetch, no rate-limit row. That includes unregistering and unpublishing.
+- Reads, the health checks and the admin API are unaffected.
+- The state is a row in the database, so it holds across machines, restarts and deploys **until you resume**. Other
+  machines follow within about two seconds.
+- ⚠️ **Nothing is queued.** A site whose write was refused has to send it again.
+- ⚠️ If the database can't be read, each machine keeps the last state it saw.
+- Each change is logged and kept in `admin_audit_log` (`writes_pause`, `writes_resume`). A machine that starts while
+  writes are paused logs `writes_paused_at_start`.
 
 ### Listing: which sites the service promotes
 

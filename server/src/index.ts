@@ -90,6 +90,7 @@ import { getDSDefaultPolicies } from '../../core/policy.ts';
 import { adminRoutes } from './admin-routes.ts';
 import { healthRoutes, parseBuildInfo, type BuildInfo } from './health.ts';
 import { readyRoutes } from './ready.ts';
+import { WritePause } from './write-pause.ts';
 
 import { authenticateGetRequest, getClientIP, parseStreamSince } from '../../core/validation.ts';
 import { signResponse } from '../../core/response_signing.ts';
@@ -285,6 +286,16 @@ app.get('/policies/rules.jsonl', async (c) => {
     return c.json({ error: 'Failed to load policies' }, 500);
   }
 });
+
+// The operator's write pause: ahead of the body, the rate limits and every route.
+const writePause = new WritePause(storage, {
+  failed: (err) => logAction('system', 'write_pause_unreadable', {}, 'error', String(err)),
+});
+{
+  const state = await writePause.current();
+  if (state.paused) logAction('system', 'writes_paused_at_start', { reason: state.reason, since: state.since }, 'warning');
+}
+app.use('*', writePause.middleware);
 
 // Body size limit for all POST routes
 app.use('*', async (c: Context, next: Next) => {
@@ -1175,6 +1186,8 @@ admin.route('/', adminRoutes({
   audit: logAdminAction,
   parseBody: safeParseBody,
   invalidate: invalidateDSPolicies,
+  ownHost: new URL(DS_PUBLIC_URL).hostname,
+  writes: writePause,
   deleteAccount: (domain) => storage.deleteAccountRecords(domain),
 }));
 

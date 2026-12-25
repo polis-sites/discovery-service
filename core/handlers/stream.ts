@@ -40,7 +40,7 @@ import {
   validateDomainSafety,
   validateSignedRequestTimestamp,
 } from '../validation.ts';
-import { isBlocked, eventProvenance, withoutRegistrationSignatures } from '../stream.ts';
+import { eventProvenance, refusedByOperator, withoutRegistrationSignatures } from '../stream.ts';
 
 // ============================================================================
 // STREAM QUERY
@@ -330,10 +330,8 @@ export async function publishToStream(
   }
 
   // Check operator blocks
-  const blockResult = await isBlocked(storage, actor, payload.type);
-  if (blockResult.blocked) {
-    return { error: blockResult.reason, status: 403 };
-  }
+  const refusal = await refusedByOperator(storage, actor, payload.type);
+  if (refusal) return refusal;
 
   // SSRF protection
   const actorSafety = validateDomainSafety(actor);

@@ -25,7 +25,7 @@ import type { StorageAdapter } from '../storage.ts';
 import type { SiteBranchedPayload, WitnessedKeyRecord } from '../types.ts';
 import { DEFAULT_CONFIG, type DomainRateLimits } from '../config.ts';
 import { DOMAIN_REQUIRED, requireDomain, sameSignature, validateSignedRequestTimestamp, verifyEd25519Signature } from '../validation.ts';
-import { emitEvent, type LogFn } from '../stream.ts';
+import { emitEvent, refusedByOperator, type LogFn } from '../stream.ts';
 import { createWitness, WITNESS_ACTION_SITE_BRANCHED, type WitnessRecord, type WitnessSigner } from '../witness.ts';
 import { buildKeyRotationCanonicalJSON } from './keys.ts';
 
@@ -99,6 +99,9 @@ export async function announceBranch(
   if (source === domain) {
     return { error: 'A site cannot announce a branch from itself', status: 400 };
   }
+
+  const refusal = await refusedByOperator(storage, domain, SITE_BRANCHED_EVENT);
+  if (refusal) return refusal;
 
   // 1. The request: fresh, and signed by the destination's current key.
   const freshness = validateSignedRequestTimestamp(input.timestamp);

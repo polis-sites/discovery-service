@@ -26,10 +26,12 @@ import {
   removeOperatorPolicy,
   unblockDomain,
   updateOperatorPolicy,
+  validateReason,
   type AdminRefusal,
 } from '../../core/handlers/admin.ts';
 import type { AdminAuditLogger } from './admin-audit.ts';
 import type { AccountDeletion } from './postgres-storage.ts';
+import type { WritePause } from './write-pause.ts';
 import { isValidDomain } from '../../core/validation.ts';
 
 export interface AdminRouteDeps {
@@ -39,12 +41,16 @@ export interface AdminRouteDeps {
   parseBody: (c: Context) => Promise<Record<string, unknown> | Response>;
   /** Drop the in-memory operator-policy cache after a write. */
   invalidate: () => void;
+  /** This service's own host name: no rule may cover it with its subdomains (validateOperatorRule). */
+  ownHost: string;
+  /** The write pause (write-pause.ts). */
+  writes: WritePause;
   /** Delete what a site did, for an account deletion (PostgresStorage.deleteAccountRecords). */
   deleteAccount: (domain: string) => Promise<AccountDeletion>;
 }
 
 export function adminRoutes(deps: AdminRouteDeps): Hono {
-  const { storage, audit, invalidate } = deps;
+  const { storage, audit, invalidate, ownHost, writes } = deps;
   const admin = new Hono();
 
   /** Read a JSON body; an unreadable one is audited as refused. */
@@ -97,7 +103,7 @@ export function adminRoutes(deps: AdminRouteDeps): Hono {
     const params = { policy: b.policy, reason: b.reason, position: b.position, before: b.before };
 
     const before = await getOperatorPolicies(storage);
-    const result = await addOperatorPolicy(storage, b.policy, b.reason, { position: b.position, before: b.before });
+    const result = await addOperatorPolicy(storage, ownHost, b.policy, b.reason, { position: b.position, before: b.before });
     if (isRefusal(result)) return await refuse(c, 'policy_add', params, result);
     invalidate();
     const after = await getOperatorPolicies(storage);
@@ -145,7 +151,7 @@ export function adminRoutes(deps: AdminRouteDeps): Hono {
     const params = { id, active: b.active, policy: b.policy, reason: b.reason, position: b.position, before: b.before };
 
     const previous = (await getOperatorPolicies(storage)).find((p) => p.id === id);
-    const result = await updateOperatorPolicy(storage, id, b);
+    const result = await updateOperatorPolicy(storage, ownHost, id, b);
     if (isRefusal(result)) return await refuse(c, 'policy_update', params, result);
     invalidate();
 
@@ -158,9 +164,9 @@ export function adminRoutes(deps: AdminRouteDeps): Hono {
   admin.post('/block/domain', async (c) => {
     const b = await body(c, 'block_domain');
     if (b instanceof Response) return b;
-    const params = { domain: b.domain, reason: b.reason };
+    const params = { domain: b.domain, subdomains: b.subdomains, reason: b.reason };
 
-    const result = await blockDomain(storage, b.domain, b.reason);
+    const result = await blockDomain(storage, ownHost, b.domain, b.reason, b.subdomains);
     if (isRefusal(result)) return await refuse(c, 'block_domain', params, result);
     invalidate();
 
@@ -172,12 +178,43 @@ export function adminRoutes(deps: AdminRouteDeps): Hono {
     const b = await body(c, 'unblock_domain');
     if (b instanceof Response) return b;
 
-    const result = await unblockDomain(storage, b.domain);
-    if (isRefusal(result)) return await refuse(c, 'unblock_domain', { domain: b.domain }, result);
+    const params = { domain: b.domain, subdomains: b.subdomains };
+
+    const result = await unblockDomain(storage, b.domain, b.subdomains);
+    if (isRefusal(result)) return await refuse(c, 'unblock_domain', params, result);
     invalidate();
 
-    await audit(c, 'unblock_domain', { domain: b.domain, removed: result.removed }, getClientIP(c.req.raw), 'success');
+    await audit(c, 'unblock_domain', { ...params, removed: result.removed }, getClientIP(c.req.raw), 'success');
     return c.json(result);
+  });
+
+  // ── Pause and resume public writes ───────────────────────────────────
+  // Pausing while paused changes the reason and keeps the start; resuming
+  // while open succeeds and says nothing changed.
+
+  admin.get('/writes', async (c) => c.json(await writes.stored()));
+
+  admin.post('/writes/pause', async (c) => {
+    const b = await body(c, 'writes_pause');
+    if (b instanceof Response) return b;
+    const reason = validateReason(b.reason);
+    if (isRefusal(reason)) return await refuse(c, 'writes_pause', { reason: b.reason }, reason);
+    if (!reason?.trim()) {
+      return await refuse(c, 'writes_pause', {}, { error: 'reason is required: say why writes are paused', status: 400, outcome: 'refused' });
+    }
+    const state = await writes.pause(reason.trim());
+    await audit(c, 'writes_pause', { reason: reason.trim() }, getClientIP(c.req.raw), 'success');
+    return c.json(state);
+  });
+
+  admin.post('/writes/resume', async (c) => {
+    const b = await body(c, 'writes_resume');
+    if (b instanceof Response) return b;
+    const reason = validateReason(b.reason);
+    if (isRefusal(reason)) return await refuse(c, 'writes_resume', { reason: b.reason }, reason);
+    const { changed } = await writes.resume();
+    await audit(c, 'writes_resume', { reason, changed }, getClientIP(c.req.raw), 'success');
+    return c.json({ paused: false, changed });
   });
 
   // ── Account deletion ─────────────────────────────────────────────────

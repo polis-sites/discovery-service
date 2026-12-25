@@ -230,8 +230,14 @@ export type SiteListSort = 'name' | 'activity';
  * Which sites a read is limited to, as the operator's listing rules decide
  * (core/listing.ts): `only` these domains, or every domain `except` these.
  * Domains are lowercase. Absent on a filter = no limit.
+ *
+ * `except_under` (present only when an operator rule denies a domain with its
+ * subdomains) leaves out each of these domains and every name under it, save
+ * the ones in `still_listed`, which an earlier rule allowed by name.
  */
-export type ListingFilter = { only: string[] } | { except: string[] };
+export type ListingFilter =
+  | { only: string[] }
+  | { except: string[]; except_under?: string[]; still_listed?: string[] };
 
 export interface SiteListFilters {
   // base64-url-encoded JSON cursor. Format depends on sort:

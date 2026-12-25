@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **The operator can pause writes and keep reads up**, with no restart: `POST /v1/admin/writes/pause` (with a reason)
+  and `/resume`, and `GET /v1/admin/writes` for the state. A paused write answers `503`, `Retry-After` and
+  `WRITES_PAUSED` before its body is read. The state is in the database, so it holds across machines and restarts
+  (migration 027).
+- **A block can cover a domain's subdomains.** `"subdomains": true` on `/v1/admin/block/domain`, or
+  `deny … at *.<domain>` in a rule, covers the domain and every name under it. A rule without it still means exactly one
+  name. One that would cover the service's own address is refused.
+
+### Changed
+
+- **An operator's `deny` rule refuses every write it matches, not only stream events.** A blocked domain could still
+  register its site and content, decide blessings and rotate its key, with only the resulting events dropped. Each is now
+  refused with `403` and the rule, before the site's key is fetched. Unregistering and unpublishing still work. ⚠️ This
+  applies to rules already in place, those naming a type (`deny pub.polis.comment from all`) included.
+- **`POST /v1/stream` answers `503`, not `403`, when the operator's rules can't be read.**
+
 ### Fixed
 
 - **`GET /ready` notices a database it can't use.** It ran `SELECT 1`, which succeeds on a connection set to the wrong

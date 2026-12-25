@@ -32,7 +32,7 @@ import {
   validateSignedRequestTimestamp,
   getLogCallback,
 } from '../validation.ts';
-import { emitEvent } from '../stream.ts';
+import { emitEvent, refusedByOperator } from '../stream.ts';
 import { agentGrantState } from './relationships.ts';
 import { wakeDomain } from '../wake.ts';
 import {
@@ -239,6 +239,9 @@ export async function registerContent(
   if (!actorSafety.safe) {
     return { error: actorSafety.reason!, status: 400 };
   }
+
+  const refusal = await refusedByOperator(storage, actor, type);
+  if (refusal) return refusal;
 
   // Check actor is registered
   const actorSite = await storage.getSiteByDomain(actor);

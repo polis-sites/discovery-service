@@ -21,7 +21,7 @@ import {
   validateSignedRequestTimestamp,
   type AgentMarker,
 } from '../validation.ts';
-import { emitEvent } from '../stream.ts';
+import { emitEvent, refusedByOperator } from '../stream.ts';
 import { wakeDomain } from '../wake.ts';
 import { createWitness, witnessSigner, WITNESS_ACTION_RELATIONSHIP, type WitnessRecord } from '../witness.ts';
 
@@ -125,6 +125,10 @@ export async function updateRelationship(
   if (!targetSafety.safe) {
     return { error: targetSafety.reason!, status: 400 };
   }
+
+  // The target's owner is who signs, so theirs is the domain the rules are asked about.
+  const refusal = await refusedByOperator(storage, targetDomain, input.type);
+  if (refusal) return refusal;
 
   // 4. Look up existing relationship (DB read)
   const existing = await storage.getRelationship(

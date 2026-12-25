@@ -38,6 +38,7 @@ import type {
 } from '../../core/types.ts';
 import type { OperatorPolicy, OperatorPolicyChanges, PolicyPlacement } from '../../core/handlers/admin.ts';
 import { UnknownPolicyError } from '../../core/handlers/admin.ts';
+import type { WritePauseState } from './write-pause.ts';
 
 /** Slow query threshold in milliseconds. */
 const SLOW_QUERY_MS = 100;
@@ -257,7 +258,11 @@ export class PostgresStorage implements StorageAdapter, DSKeyHistoryStore {
     const c = this.sql.unsafe(col);
     if (!f) return this.sql`TRUE`;
     if ('only' in f) return this.sql`LOWER(${c}) = ANY(${f.only}::text[])`;
-    return this.sql`NOT (LOWER(${c}) = ANY(${f.except}::text[]))`;
+    if (!f.except_under) return this.sql`NOT (LOWER(${c}) = ANY(${f.except}::text[]))`;
+    return this.sql`(NOT (LOWER(${c}) = ANY(${f.except}::text[]))
+      AND (LOWER(${c}) = ANY(${f.still_listed ?? []}::text[]) OR NOT EXISTS (
+        SELECT 1 FROM unnest(${f.except_under}::text[]) AS u(parent)
+        WHERE LOWER(${c}) = u.parent OR RIGHT(LOWER(${c}), LENGTH(u.parent) + 1) = '.' || u.parent)))`;
   }
 
   /**
@@ -1341,6 +1346,27 @@ export class PostgresStorage implements StorageAdapter, DSKeyHistoryStore {
       }
       return true;
     });
+  }
+
+  // ── Write pause (write-pause.ts) ─────────────────────────────────────
+
+  async getWritePause(): Promise<WritePauseState> {
+    const rows = await this.sql`SELECT reason, paused_at FROM ds_write_pause`;
+    if (rows.length === 0) return { paused: false };
+    return { paused: true, reason: rows[0].reason as string, since: new Date(rows[0].paused_at).toISOString() };
+  }
+
+  /** Pause writes, or change the reason of a pause already on (which keeps its start). */
+  async pauseWrites(reason: string): Promise<void> {
+    await this.sql`
+      INSERT INTO ds_write_pause (reason) VALUES (${reason})
+      ON CONFLICT (only_row) DO UPDATE SET reason = EXCLUDED.reason
+    `;
+  }
+
+  /** Resume writes. False when they were not paused. */
+  async resumeWrites(): Promise<boolean> {
+    return (await this.sql`DELETE FROM ds_write_pause`).count > 0;
   }
 
   // ── Rate Limiting ────────────────────────────────────────────────────

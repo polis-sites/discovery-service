@@ -10,7 +10,7 @@
  */
 
 import type { StorageAdapter } from '../storage.ts';
-import { parseRule, type ParsedRule } from '../policy.ts';
+import { isAtOrUnder, parseRule, type ParsedRule } from '../policy.ts';
 import { isValidDomain } from '../validation.ts';
 
 // ============================================================================
@@ -80,8 +80,13 @@ const MAX_REASON_LENGTH = 500;
  * validateOperatorRule parses a rule with the OPERATOR parser (Layer 3), the
  * one stream ingestion and listing evaluate it with. A rule that would be
  * skipped at evaluation is refused at write instead of stored.
+ *
+ * ⛔ A rule covering a domain with its subdomains (`at *.<domain>`) is refused
+ * when it would take in `ownHost`, this service's own address: an operator who
+ * hosts sites beside it (ds.polis.pub beside alice.polis.pub) would block every
+ * one of them.
  */
-export function validateOperatorRule(policy: unknown): { rule: string; parsed: ParsedRule } | AdminRefusal {
+export function validateOperatorRule(policy: unknown, ownHost: string): { rule: string; parsed: ParsedRule } | AdminRefusal {
   if (!policy || typeof policy !== 'string') {
     return refused('policy is required and must be a string');
   }
@@ -93,10 +98,20 @@ export function validateOperatorRule(policy: unknown): { rule: string; parsed: P
   if (!parsed) {
     return refused(`Invalid operator policy rule: ${policy}`);
   }
+  if (parsed.subdomains) {
+    if (!isValidDomain(parsed.domain!)) {
+      return refused(`*.${parsed.domain} must be *. followed by a domain name (e.g. *.spam.example.com)`);
+    }
+    if (isAtOrUnder(ownHost, parsed.domain!)) {
+      return refused(`*.${parsed.domain} covers this service's own address (${ownHost}), and with it every site hosted beside it. Name the sites, or a narrower domain`);
+    }
+  } else if (parsed.domain?.includes('*')) {
+    return refused(`${parsed.domain} matches no domain: write *.<domain> for a domain and everything under it`);
+  }
   return { rule, parsed };
 }
 
-function validateReason(reason: unknown): string | undefined | AdminRefusal {
+export function validateReason(reason: unknown): string | undefined | AdminRefusal {
   if (reason === undefined || reason === null) return undefined;
   if (typeof reason !== 'string') return refused('reason must be a string');
   if (reason.length > MAX_REASON_LENGTH) return refused(`reason must be ${MAX_REASON_LENGTH} characters or fewer`);
@@ -209,11 +224,12 @@ export interface AddPolicyResult {
 
 export async function addOperatorPolicy(
   storage: StorageAdapter,
+  ownHost: string,
   policy: unknown,
   reason?: unknown,
   placementInput: { position?: unknown; before?: unknown } = {},
 ): Promise<AddPolicyResult | AdminRefusal> {
-  const v = validateOperatorRule(policy);
+  const v = validateOperatorRule(policy, ownHost);
   if (isRefusal(v)) return v;
   const r = validateReason(reason);
   if (isRefusal(r)) return r;
@@ -258,6 +274,7 @@ export interface UpdatePolicyInput {
 
 export async function updateOperatorPolicy(
   storage: StorageAdapter,
+  ownHost: string,
   id: number,
   input: UpdatePolicyInput,
 ): Promise<{ success: true; message: string } | AdminRefusal> {
@@ -267,7 +284,7 @@ export async function updateOperatorPolicy(
     changes.active = input.active;
   }
   if (input.policy !== undefined) {
-    const v = validateOperatorRule(input.policy);
+    const v = validateOperatorRule(input.policy, ownHost);
     if (isRefusal(v)) return v;
     changes.policy = v.rule;
   }
@@ -312,40 +329,63 @@ function blockedDomain(domain: unknown): string | AdminRefusal {
   return domain.trim().toLowerCase();
 }
 
+/** What a rule names: the domain alone, or (`subdomains: true`) the domain and every name under it. */
+function blockTarget(domain: unknown, subdomains: unknown): string | AdminRefusal {
+  if (subdomains !== undefined && typeof subdomains !== 'boolean') return refused('subdomains must be a boolean');
+  const d = blockedDomain(domain);
+  if (isRefusal(d)) return d;
+  return subdomains ? `*.${d}` : d;
+}
+
 /**
- * blockDomain writes `deny all from all at <domain>` FIRST in the order, so
- * it wins over every catch-all allow (the seeded `allow pub.polis.post from
- * all` among them).
+ * blockDomain writes `deny all from all at <domain>` (or `at *.<domain>`) FIRST
+ * in the order, so it wins over every catch-all allow (the seeded `allow
+ * pub.polis.post from all` among them).
  */
 export async function blockDomain(
   storage: StorageAdapter,
+  ownHost: string,
   domain: unknown,
   reason?: unknown,
-): Promise<{ success: true; id: number; position: number } | AdminRefusal> {
-  const d = blockedDomain(domain);
-  if (isRefusal(d)) return d;
-  const v = validateOperatorRule(`deny all from all at ${d}`);
+  subdomains?: unknown,
+): Promise<{ success: true; id: number; position: number; rule: string } | AdminRefusal> {
+  const target = blockTarget(domain, subdomains);
+  if (isRefusal(target)) return target;
+  const v = validateOperatorRule(`deny all from all at ${target}`, ownHost);
   if (isRefusal(v)) return v;
   const r = validateReason(reason);
   if (isRefusal(r)) return r;
   const result = await storage.addOperatorPolicy(v.rule, r, { at: 'first' });
-  return { success: true, id: result.id, position: result.position };
+  return { success: true, id: result.id, position: result.position, rule: v.rule };
 }
 
+/**
+ * unblockDomain removes the block of the form asked for, and only that: the
+ * domain's own, or the one that also covers its subdomains. When another block
+ * still covers the domain, the answer names it.
+ */
 export async function unblockDomain(
   storage: StorageAdapter,
   domain: unknown,
+  subdomains?: unknown,
 ): Promise<{ success: true; message: string; removed: number } | AdminRefusal> {
-  const d = blockedDomain(domain);
-  if (isRefusal(d)) return d;
-  // Single atomic DELETE matching "deny all from all at <domain>"
+  const target = blockTarget(domain, subdomains);
+  if (isRefusal(target)) return target;
+  // Single atomic DELETE matching "deny all from all at <target>"
   // (case-insensitive). Replaces a prior list+iterate+N-deletes loop
   // that left partial state if the second/third delete failed.
-  const removed = await storage.removeOperatorPoliciesByRule(`deny all from all at ${d}`);
+  const removed = await storage.removeOperatorPoliciesByRule(`deny all from all at ${target}`);
+  const other = (await storage.getOperatorPolicies()).find((p) => {
+    const r = p.active ? parseRule(p.policy, 'operator') : null;
+    if (!r || r.action !== 'deny' || r.type !== 'all' || r.source !== 'all' || r.target || !r.domain) return false;
+    const d = target.replace(/^\*\./, '');
+    return r.subdomains ? isAtOrUnder(d, r.domain) : r.domain.toLowerCase() === d;
+  });
+  const still = other ? `; policy ${other.id} still blocks it: ${other.policy}` : '';
   if (removed === 0) {
-    return { error: `Domain ${d} is not blocked`, status: 404, outcome: 'not_found' };
+    return { error: `Domain ${target} is not blocked${still}`, status: 404, outcome: 'not_found' };
   }
-  return { success: true, message: `Domain ${d} unblocked`, removed };
+  return { success: true, message: `Domain ${target} unblocked${still}`, removed };
 }
 
 // ============================================================================

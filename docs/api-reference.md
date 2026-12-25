@@ -6,7 +6,7 @@ All endpoints are available at `{DS_PUBLIC_URL}/{endpoint}`. Resource endpoints 
 
 Auth conventions:
 - **Write operations** require an Ed25519 SSH signature in the request body. Every write also carries a signed `timestamp`, which must be within **±5 minutes** of the service's clock (checked before the signature). For now `POST /v1/sites` and `POST /v1/content` also accept the older form without one, with limits (see [Replays](#replays)). `POST /v1/stream` carries it inside `payload`, and for now accepts an event without one (see [POST /v1/stream](#post-v1stream))
-- **Order of checks on a write:** the IP pre-auth limit comes first. A `timestamp` is checked before any outbound key fetch or signature verification, so a stale replay costs the service nothing. The per-domain limit is counted last, only once the signature verifies, so a request the site did not sign cannot spend the site's limit. Each endpoint below gives its own order where it matters
+- **Order of checks on a write:** the operator's write pause comes first (`503`, see [Error Responses](#error-responses)), then the IP pre-auth limit. A domain the operator's rules deny is refused (`403`) before any outbound key fetch, on every write but the three by which a site leaves (`/v1/sites/unregister`, `/v1/content/unregister`, `/v1/content/unpublish`). A `timestamp` is checked before any outbound key fetch or signature verification, so a stale replay costs the service nothing. The per-domain limit is counted last, only once the signature verifies, so a request the site did not sign cannot spend the site's limit. Each endpoint below gives its own order where it matters
 - **Read queries** on content, relationships, stream and PQL accept **optional** signed GET headers (`X-Polis-Domain`, `X-Polis-Timestamp`, `X-Polis-Signature`). With no headers the caller is unauthenticated and sees only public data; with all three the caller is authenticated as that domain and also sees what is scoped to it. Supplying only some of the three is an error (`401 AUTH_INCOMPLETE`). The signature covers `{"action":"query","domain":"<domain>","timestamp":"<timestamp>"}`, verified against the domain's `.well-known/polis` key, and the timestamp must be within ±5 minutes
 - **Admin operations** require `Authorization: Bearer <operator-api-key>` header
 
@@ -1160,7 +1160,7 @@ List operator policy rules in evaluation order (ascending `position`, ties by id
 
 ### POST /v1/admin/policies
 
-Add a policy rule. The rule string uses the same v2 grammar as site policies, read with the operator (Layer 3) parser; see `docs/general/reference/policy-grammar.md`. Refused with `400` if `policy` is missing, longer than 500 characters, or does not parse, or if `reason` is not a string. Optional placement: `position` (`"first"` or `"last"`) or `before` (a policy id; `404` if there is none), not both. Without one, a rule naming a domain goes first and any other rule last.
+Add a policy rule. The rule string uses the same v2 grammar as site policies, read with the operator (Layer 3) parser; see `docs/general/reference/policy-grammar.md`. Refused with `400` if `policy` is missing, longer than 500 characters, or does not parse, or if `reason` is not a string. Optional placement: `position` (`"first"` or `"last"`) or `before` (a policy id; `404` if there is none), not both. Without one, a rule naming a domain goes first and any other rule last. A `deny` may name a domain with every name under it (`at *.<domain>`); `400` if that would cover the service's own address, or if `*` is used any other way.
 
 ```json
 // Request
@@ -1175,7 +1175,7 @@ Add a policy rule. The rule string uses the same v2 grammar as site policies, re
 
 ### GET /v1/admin/listing
 
-What the directory lists under the current rules: `{"filter": {"only": [<domains>]}}` (only these sites) or `{"filter": {"except": [<domains>]}}` (every site but these, after a catch-all listing allow).
+What the directory lists under the current rules: `{"filter": {"only": [<domains>]}}` (only these sites) or `{"filter": {"except": [<domains>]}}` (every site but these, after a catch-all listing allow). When a rule denies a domain with its subdomains, `except` comes with `except_under` (those domains: each one and every name under it is left out) and `still_listed` (the names under them that an earlier rule allowed).
 
 ### DELETE /v1/admin/policies/:id
 
@@ -1200,19 +1200,19 @@ Change one rule: any of `active` (a boolean), `policy` (a rule, validated as on 
 
 ### POST /v1/admin/block/domain
 
-Convenience wrapper that adds a `deny all from all at <domain>` policy (domain lowercased), placed **first**, so it wins over every catch-all allow. `400` unless `domain` is a domain name.
+Convenience wrapper that adds a `deny all from all at <domain>` policy (domain lowercased), placed **first**, so it wins over every catch-all allow. With `"subdomains": true` the rule is `deny all from all at *.<domain>`: the domain and every name under it. `400` unless `domain` is a domain name, or if the rule would cover the service's own address. What a block covers: [Configuration](admin/configuration.md#convenience-domain-blocking).
 
 ```json
 // Request
 { "domain": "spam.example.com", "reason": "spam" }
 
 // Response 200
-{ "success": true, "id": 43, "position": -4 }
+{ "success": true, "id": 43, "position": -4, "rule": "deny all from all at spam.example.com" }
 ```
 
 ### DELETE /v1/admin/block/domain
 
-Convenience wrapper that removes every `deny all from all at <domain>` rule, matched case-insensitively. `404` if there is none.
+Convenience wrapper that removes every `deny all from all at <domain>` rule, matched case-insensitively; with `"subdomains": true`, the `at *.<domain>` ones instead. `404` if there is none. When another whole-domain block still covers the domain, the message names it.
 
 ```json
 // Request
@@ -1221,6 +1221,18 @@ Convenience wrapper that removes every `deny all from all at <domain>` rule, mat
 // Response 200
 { "success": true, "message": "Domain spam.example.com unblocked", "removed": 1 }
 ```
+
+### GET /v1/admin/writes
+
+Whether public writes are paused: `{"paused": false}` or `{"paused": true, "reason": "flood", "since": "2026-12-24T12:00:00.000Z"}`.
+
+### POST /v1/admin/writes/pause
+
+Refuse every public write (`503 WRITES_PAUSED`) until resumed. `reason` is required (`400` without it). Answers with the state, as `GET` does. Pausing again changes the reason and keeps `since`. See [Pausing writes](admin/configuration.md#pausing-writes).
+
+### POST /v1/admin/writes/resume
+
+Take writes again. Takes a JSON body with an optional `reason`. Answers `{"paused": false, "changed": true}`; `changed` is `false` when writes were not paused.
 
 ### POST /v1/admin/stream/purge
 
@@ -1497,6 +1509,7 @@ Codes the service emits:
 | `QUOTA_EXCEEDED` | 429 | Domain has created its quota of new content records in the window (includes `Retry-After` header and `retry_after_seconds`) |
 | `INTERNAL_ERROR` | 500 | Unhandled server error |
 | `DB_UNAVAILABLE` | 503 | Database not responding (readiness probe) |
+| `WRITES_PAUSED` | 503 | The operator has paused writes; reads still work. Nothing was recorded, so send the write again later (includes `Retry-After` header) |
 
 ---
 

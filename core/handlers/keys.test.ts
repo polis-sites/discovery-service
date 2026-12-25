@@ -54,6 +54,7 @@ function fakeStorage(over: Partial<StorageAdapter>): StorageAdapter {
 const rotateStorage = (over: Partial<StorageAdapter> = {}) =>
   fakeStorage({
     checkRateLimit: () => Promise.resolve({ allowed: true }),
+    getOperatorPolicies: () => Promise.resolve([]),
     getSiteByDomain: () => Promise.resolve({ domain: 'alice.polis.pub' }),
     getCurrentKey: () => Promise.resolve(record({})),
     keyKnownElsewhere: () => Promise.resolve(false),

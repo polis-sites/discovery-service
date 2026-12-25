@@ -13,7 +13,7 @@ import type { StorageAdapter } from '../storage.ts';
 import type { KeyHistoryRecord, KeyRotatePayload } from '../types.ts';
 import { DEFAULT_CONFIG, type DomainRateLimits } from '../config.ts';
 import { DOMAIN_REQUIRED, isPublicKey, requireDomain, validateSignedRequestTimestamp, verifyEd25519Signature } from '../validation.ts';
-import { emitEvent, type LogFn } from '../stream.ts';
+import { emitEvent, refusedByOperator, type LogFn } from '../stream.ts';
 import {
   createWitness,
   WITNESS_ACTION_KEY_ROTATION,
@@ -79,6 +79,9 @@ export async function rotateKey(
   if (input.old_key === input.new_key) {
     return { error: 'New key must be different from old key', status: 400 };
   }
+
+  const refusal = await refusedByOperator(storage, domain, 'pub.polis.site.key_rotated');
+  if (refusal) return refusal;
 
   // Check site is registered
   const existing = await storage.getSiteByDomain(domain);

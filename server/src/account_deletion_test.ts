@@ -10,6 +10,7 @@ import type { Context } from 'jsr:@hono/hono@4.13.8';
 
 import { adminRoutes } from './admin-routes.ts';
 import { createAdminAuditLogger } from './admin-audit.ts';
+import { WritePause } from './write-pause.ts';
 import { openTestDatabase, type TestDatabase } from './testing/pglite.ts';
 
 const BLESSING = 'pub.polis.comment.blessing';
@@ -139,6 +140,8 @@ Deno.test('admin POST /sites/delete - deletes and audits the domain and counts; 
       audit: createAdminAuditLogger({ insertAuditLog: (e) => db.storage.insertAuditLog(e), log: () => {} }),
       parseBody: async (c: Context) => JSON.parse(await c.req.text()) as Record<string, unknown>,
       invalidate: () => {},
+      ownHost: 'ds.polis.pub',
+      writes: new WritePause(db.storage),
       deleteAccount: (domain) => db.storage.deleteAccountRecords(domain),
     });
     const post = async (body: unknown) => {

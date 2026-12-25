@@ -151,6 +151,29 @@ export async function isBlocked(
   }
 }
 
+/**
+ * The refusal a write gets when the operator's rules deny its domain, or null.
+ *
+ * ⭐ Every write that adds something asks this, naming the event it would
+ * record, BEFORE any key fetch or signature check: a denied write is refused
+ * out loud, not accepted with its event dropped. ⛔ Leaving is never refused:
+ * unregisterSite, unregisterContent and unpublishContent don't ask, so a
+ * blocked domain can still take down what it put here.
+ */
+export async function refusedByOperator(
+  storage: StorageAdapter,
+  domain: string,
+  eventType: string,
+): Promise<{ error: string; status: 403 | 503 } | null> {
+  const r = await isBlocked(storage, domain, eventType);
+  if (!r.blocked) return null;
+  // No rule: the rules could not be read. That is not a verdict on the domain.
+  if (r.rule === undefined) {
+    return { error: "This service's rules could not be read just now. Try again later.", status: 503 };
+  }
+  return { error: r.reason, status: 403 };
+}
+
 // Validate payload shape at the dispatch boundary before storage.
 //
 // Today every caller passes well-formed payloads, but the storage layer

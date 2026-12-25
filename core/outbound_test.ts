@@ -129,7 +129,7 @@ Deno.test('a failed fetch tells the caller nothing about the target, and the log
     ]) {
       clearWellKnownCache();
       setOutboundStub(answer);
-      const r = await registerSite({} as StorageAdapter, {
+      const r = await registerSite({ getOperatorPolicies: () => Promise.resolve([]) } as unknown as StorageAdapter, {
         version: 1, action: 'register', domain: 'site.polis.pub', signature: 'x', timestamp: new Date().toISOString(),
       }, 'k', 'https://ds.polis.pub');
       assert('error' in r);

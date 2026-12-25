@@ -11,6 +11,7 @@ import type { Context } from 'jsr:@hono/hono@4.13.8';
 
 import { adminRoutes } from './admin-routes.ts';
 import { createAdminAuditLogger } from './admin-audit.ts';
+import { WritePause } from './write-pause.ts';
 import { openTestDatabase, type TestDatabase } from './testing/pglite.ts';
 
 interface AuditRow {
@@ -39,6 +40,8 @@ async function withAdmin(fn: (t: {
         }
       },
       invalidate: () => {},
+      ownHost: 'ds.polis.pub',
+      writes: new WritePause(db.storage),
       deleteAccount: (domain) => db.storage.deleteAccountRecords(domain),
     });
     const call = async (method: string, path: string, body?: unknown) => {
@@ -186,5 +189,49 @@ Deno.test('admin GET /policies and /listing - the rules in evaluation order, and
     assertEquals(policies[0].policy, 'deny pub.polis.listing from all at spam.example');
     assertEquals(policies.at(-1)?.policy, 'allow pub.polis.listing from all');
     assertEquals((await call('GET', '/listing')).json, { filter: { except: ['spam.example'] } });
+  });
+});
+
+Deno.test('admin /block/domain - subdomains blocks and unblocks the domain with everything under it, and a block over the hosted sites is refused and audited', async () => {
+  await withAdmin(async ({ call, audit, rules }) => {
+    const seeded = await rules();
+    const no = await call('POST', '/block/domain', { domain: 'polis.pub', subdomains: true, reason: 'oops' });
+    assertEquals([no.status, (await last(audit)).result], [400, 'refused']);
+    assertEquals((await call('POST', '/block/domain', { domain: 'spam.example.com', subdomains: 'yes' })).status, 400);
+    assertEquals(await rules(), seeded);
+
+    const ok = await call('POST', '/block/domain', { domain: 'spam.example.com', subdomains: true, reason: 'flood' });
+    assertEquals([ok.status, ok.json.rule], [200, 'deny all from all at *.spam.example.com']);
+    assertEquals((await last(audit)).params.subdomains, true);
+    assertEquals((await call('GET', '/listing')).json, {
+      filter: { except: [], except_under: ['spam.example.com'], still_listed: [] },
+    });
+    assertEquals((await call('DELETE', '/block/domain', { domain: 'spam.example.com' })).status, 404);
+    assertEquals((await call('DELETE', '/block/domain', { domain: 'spam.example.com', subdomains: true })).status, 200);
+    assertEquals(await rules(), seeded);
+  });
+});
+
+Deno.test('admin /writes - pausing needs a reason, the state reads back, and each change is audited', async () => {
+  await withAdmin(async ({ call, audit }) => {
+    assertEquals((await call('GET', '/writes')).json, { paused: false });
+    for (const body of [{}, { reason: ' ' }, { reason: 7 }, 'not json']) {
+      assertEquals((await call('POST', '/writes/pause', body)).status, 400, JSON.stringify(body));
+      assertEquals([(await last(audit)).action, (await last(audit)).result], ['writes_pause', 'refused']);
+    }
+    assertEquals((await call('GET', '/writes')).json, { paused: false });
+
+    const on = await call('POST', '/writes/pause', { reason: 'flood' });
+    assertEquals([on.status, on.json.paused, on.json.reason], [200, true, 'flood']);
+    assertEquals([(await last(audit)).result, (await last(audit)).params.reason], ['success', 'flood']);
+    // Again: the reason changes, the start does not.
+    const again = await call('POST', '/writes/pause', { reason: 'flood, still' });
+    assertEquals([again.json.reason, again.json.since], ['flood, still', on.json.since]);
+    assertEquals((await call('GET', '/writes')).json, again.json);
+
+    assertEquals((await call('POST', '/writes/resume', { reason: 'over' })).json, { paused: false, changed: true });
+    assertEquals([(await last(audit)).action, (await last(audit)).params.reason], ['writes_resume', 'over']);
+    assertEquals((await call('POST', '/writes/resume', {})).json, { paused: false, changed: false });
+    assertEquals((await call('GET', '/writes')).json, { paused: false });
   });
 });

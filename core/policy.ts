@@ -21,6 +21,8 @@ export interface ParsedRule {
   type: string;
   source: 'all' | 'none' | 'following' | 'followers' | 'self' | 'thread-blessed';
   domain?: string;
+  /** Operator rules only: `at *.<domain>` covers `domain` and every name under it. */
+  subdomains?: true;
   target?: string;
 }
 
@@ -78,6 +80,10 @@ const VALID_SOURCES = new Set(['all', 'none', 'following', 'followers', 'self', 
  * Grammar:
  *   <allow|deny|emit|omit|bless|review> <type|all|none> from <all|none|following|followers|self|thread-blessed> [at <domain>] [on <target>]
  *
+ * ⭐ `at <domain>` is exactly that name. In 'operator' mode a DENY may say
+ * `at *.<domain>`: that domain AND every name under it. An allow may not, and a
+ * tenant's rule may not (there it stays a name no actor has).
+ *
  * The legacy "emit pub.polis.comment.blessing from X" form parses as if it
  * were "bless pub.polis.comment from X" so historical DS-signed attestations
  * continue to verify. Callers that need the original rule string (for
@@ -132,7 +138,20 @@ export function parseRule(rule: string, mode: ParseMode = 'tenant'): ParsedRule 
 
   if (!isValidForLayer(parsed, mode)) return null;
 
+  if (mode === 'operator' && parsed.domain?.startsWith('*.')) {
+    if (parsed.action !== 'deny') return null;
+    parsed.domain = parsed.domain.slice(2);
+    parsed.subdomains = true;
+  }
+
   return parsed;
+}
+
+/** Whether `domain` is `parent` or a name under it (`a.b.example` is under `b.example`; `ab.example` is not). */
+export function isAtOrUnder(domain: string, parent: string): boolean {
+  const d = domain.toLowerCase();
+  const p = parent.toLowerCase();
+  return d === p || d.endsWith('.' + p);
 }
 
 /**
@@ -221,7 +240,12 @@ function matchesSync(rule: ParsedRule, evt: PolicyEvent, ctx: EvalContext): bool
   const sourceResult = matchesSourceSync(rule.source, evt.actorDomain, ctx);
   if (sourceResult === false) return false;
 
-  if (rule.domain && rule.domain.toLowerCase() !== evt.actorDomain.toLowerCase()) return false;
+  if (rule.domain) {
+    const named = rule.subdomains
+      ? isAtOrUnder(evt.actorDomain, rule.domain)
+      : rule.domain.toLowerCase() === evt.actorDomain.toLowerCase();
+    if (!named) return false;
+  }
   if (rule.target && rule.target !== evt.targetPath) return false;
 
   // If source check needs async, signal it

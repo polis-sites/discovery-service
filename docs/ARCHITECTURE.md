@@ -40,6 +40,7 @@ server/src/              what runs
   index.ts               the routes (Hono on Deno), limits, startup
   postgres-storage.ts    StorageAdapter on Postgres (postgres.js)
   admin-routes.ts        the operator's API
+  write-pause.ts         the operator's switch that refuses every public write
   middleware/            request log, CORS, security headers
 schema/postgres.sql      the database, applied at every start
 ```
@@ -54,6 +55,7 @@ HTTP Request
     |
     v
 Adapter (Hono route)
+    |-- refuse a write while the operator has writes paused
     |-- parse request (headers, query params, body)
     |-- instantiate StorageAdapter
     |-- call core handler function
@@ -61,10 +63,11 @@ Adapter (Hono route)
     v
 Core Handler (pure function)
     |-- validate input (types, formats, required fields)
+    |-- refuse a domain the operator's rules deny (not when it is leaving)
     |-- verify Ed25519 signature (fetch public key from .well-known/polis)
     |-- check authorization (registered site? correct domain?)
     |-- call StorageAdapter methods
-    |-- apply business rules (content validation, quotas, operator policy)
+    |-- apply business rules (content validation, quotas)
     |-- return result or error
     |
     v
@@ -88,6 +91,7 @@ HTTP Response
 | `ds_relationship_metadata` | blessings: requested, granted, denied, orphaned |
 | `ds_events`, `ds_events_archive` | the event stream, and what has aged out of it |
 | `ds_operator_policies` | the operator's rules, evaluated in order |
+| `ds_write_pause` | one row while the operator has writes paused, none otherwise |
 | `ds_schema_steps` | which one-time data steps have run |
 | `admin_audit_log` | what the operator did |
 | `admin_ds_keys`, `admin_ds_key_history` | the DS's own public keys, and its signed handovers |

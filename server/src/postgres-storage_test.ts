@@ -292,6 +292,10 @@ Deno.test('PostgresStorage - a listing limits the directory, content and events 
       }
     }
     assertEquals(await sites({ listing: none }), []);
+    // A domain denied with its subdomains, one of them listed by an earlier rule.
+    const under = { except: [], except_under: ['polis.pub'], still_listed: ['real.polis.pub'] };
+    assertEquals(await sites({ listing: under }), ['real.polis.pub']);
+    assertEquals(await sites({ listing: { except: ['other.polis.pub'], except_under: ['spam.polis.pub', 'lis.pub'], still_listed: [] } }), ['real.polis.pub']);
     assertEquals(await sites({ listing: { only: ['REAL.polis.pub'.toLowerCase()] } }), ['real.polis.pub']);
 
     // Paging keeps the limit on every page.

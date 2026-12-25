@@ -36,7 +36,7 @@
 
 import type { StorageAdapter } from './storage.ts';
 import type { ListingFilter } from './types.ts';
-import { matchesType, parseRule, type Policy } from './policy.ts';
+import { isAtOrUnder, matchesType, parseRule, type Policy } from './policy.ts';
 import { loadOperatorPolicies } from './stream.ts';
 
 /** The reserved Layer 3 type a listing rule names. */
@@ -53,6 +53,7 @@ export const LISTING_TYPE = 'pub.polis.listing';
  */
 export function listingFilterFromPolicies(policies: Policy[]): ListingFilter {
   const decided = new Map<string, 'allow' | 'deny'>();
+  const under: string[] = []; // `at *.<domain>`: only ever a deny
   let fallback: 'allow' | 'deny' = 'deny';
   for (const p of policies) {
     if (!p.active || !p.policy) continue;
@@ -65,7 +66,8 @@ export function listingFilterFromPolicies(policies: Policy[]): ListingFilter {
     if (r.target !== undefined || r.source !== 'all') continue;
     if (r.domain) {
       const d = r.domain.toLowerCase();
-      if (!decided.has(d)) decided.set(d, r.action);
+      if (r.subdomains) under.push(d);
+      else if (!decided.has(d)) decided.set(d, under.some((p) => isAtOrUnder(d, p)) ? 'deny' : r.action);
       continue;
     }
     fallback = r.action; // a catch-all: every domain still undecided
@@ -73,13 +75,21 @@ export function listingFilterFromPolicies(policies: Policy[]): ListingFilter {
   }
   const pick = (want: 'allow' | 'deny') =>
     [...decided].filter(([, a]) => a === want).map(([d]) => d).sort();
-  return fallback === 'deny' ? { only: pick('allow') } : { except: pick('deny') };
+  if (fallback === 'deny') return { only: pick('allow') };
+  if (under.length === 0) return { except: pick('deny') };
+  return {
+    except: pick('deny'),
+    except_under: [...new Set(under)].sort(),
+    still_listed: pick('allow').filter((d) => under.some((p) => isAtOrUnder(d, p))),
+  };
 }
 
 /** Whether one domain is listed under a filter. */
 export function isListed(filter: ListingFilter, domain: string): boolean {
   const d = domain.toLowerCase();
-  return 'only' in filter ? filter.only.includes(d) : !filter.except.includes(d);
+  if ('only' in filter) return filter.only.includes(d);
+  if (filter.except.includes(d)) return false;
+  return !filter.except_under?.some((p) => isAtOrUnder(d, p)) || !!filter.still_listed?.includes(d);
 }
 
 /**
